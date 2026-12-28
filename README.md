@@ -256,11 +256,20 @@ Change transparency of the window under the mouse cursor in steps of 10 %, by mo
 Toggle half transparency of the window, by pressing Ctrl + Win + F9.
 
 </details></td></tr>
-<tr><td width="1000"><details><summary><b>Autoclick</b></summary>
+<tr><td width="1000"><details><summary><b>Autoclick left mouse button</b></summary>
 
-Right click 3 seconds after the mouse pointer stops. One click for every stop.
+Left click 3 seconds after the mouse pointer stops. One click for every stop.
 
-A click or a key pressed during these 3 seconds cancels it. It does not click on an open menu, because that could choose a command.
+A click or a key pressed during this time cancels it.
+
+</details></td></tr>
+<tr><td width="1000"><details><summary><b>Autoclick right mouse button</b></summary>
+
+Right click 1 second after the mouse pointer stops. One click for every stop.
+
+A click or a key pressed during this time cancels it. It does not click on an open menu.
+
+Together with Autoclick left mouse button: the right click comes first and cancels the left one. When a menu is open, only the left button clicks, so you can choose a command.
 
 </details></td></tr>
 </table>

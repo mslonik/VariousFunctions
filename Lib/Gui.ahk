@@ -9,10 +9,11 @@ class MainWindow {
 		this.checkboxes := Map()
 		layout := ComputeLayout(groups, manager.features)
 
+		SetProgramIcon()	; before the window is created, because a window takes the icon that is set at that moment
 		this.gui := Gui(, "Various Functions (Win + Ctrl + V, toggle)")
 		this.gui.SetFont("s9", "Segoe UI")
 		this.gui.OnEvent("Escape", (*) => this.gui.Hide())
-		try this.gui.Add("Picture", "x8 y8 w47 h47", A_IsCompiled ? A_ScriptFullPath : A_ScriptDir "\vh.ico")
+		try this.gui.Add("Picture", "x8 y8 w47 h47", ProgramIcon())
 		this.gui.Add("Text", "x64 y24 w300", "CHOOSE YOUR FUNCTIONS")
 		this.gui.Add("Button", "x" layout.width - 108 " y16 w100 h32", "About").OnEvent("Click", (*) => ShowAbout())
 
@@ -57,6 +58,20 @@ class MainWindow {
 			this.checkboxes[item.id].Value := item.enabled
 		this.gui.Show(this.size)
 	}
+}
+
+; The executable contains the icon, the script has it in a file.
+ProgramIcon() {
+	if A_IsCompiled
+		return A_ScriptFullPath
+	SplitPath(A_LineFile, , &lib)
+	return lib "\..\vh.ico"
+}
+
+; Icon in the tray, on title bars and on the taskbar
+SetProgramIcon() {
+	if !A_IsCompiled	; the executable uses its own icon
+		try TraySetIcon(ProgramIcon())
 }
 
 ShowAbout() => MsgBox("Authors:`nMaciej Słojewski, Hanna Ziętak, Jakub Masiak, Kasandra Krajewska`n`nInterface Author:`nKasandra Krajewska`n`nVersion: " App.version, App.name)

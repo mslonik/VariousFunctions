@@ -23,4 +23,5 @@ Save your work before testing Suspend, Reboot and Shutdown.
 - [ ] Suspend: *Yes* puts the computer to sleep.
 - [ ] Foot switch: F13, F14, F15.
 - [ ] Capslock beep: high beep when it is switched on, low beep when it is switched off.
-- [ ] Autoclick: right click 3 seconds after the mouse stops, no click after typing or clicking in the meantime.
+- [ ] Autoclick: left click 3 seconds, right click 1 second after the mouse stops, no click after typing or clicking in the meantime.
+- [ ] The VH icon is on the title bar, on the taskbar and in the tray.

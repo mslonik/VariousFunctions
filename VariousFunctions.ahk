@@ -9,9 +9,9 @@
 ;   tools\UpdateReadme.ahk copies descriptions of functions to README.md
 
 ; Each @Ahk2Exe-Let line reads the line directly above it, so keep these pairs together
-global AppVersion			:= "2.2.0"
+global AppVersion			:= "2.2.1"
 ;@Ahk2Exe-Let vAppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
-global AppIcon				:= "vh.ico"
+global AppIcon				:= "vh.ico"	; for the compiler, see also ProgramIcon() in Lib\Gui.ahk
 ;@Ahk2Exe-Let vAppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 ;@Ahk2Exe-SetMainIcon  %U_vAppIcon%
 ;@Ahk2Exe-SetCopyright GNU GPL 3.x
@@ -51,8 +51,6 @@ Main() {
 }
 
 BuildTrayMenu(window) {
-	if !A_IsCompiled
-		try TraySetIcon(A_ScriptDir "\" AppIcon)
 	A_IconTip := App.name " " App.version
 	menuItems := A_TrayMenu
 	menuItems.Delete()

@@ -142,10 +142,14 @@ GetFeatures() {
 	Add({id: "TransparencyKeys", group: "Window modifiers", label: "Transparency switcher: keys", iniKey: "Transparency",
 		help: "Toggle half transparency of the window, by pressing Ctrl + Win + F9.",
 		hotkeys: [["^#F9", ToggleTransparency]]})
-	Add({id: "Autoclick", group: "Window modifiers", label: "Autoclick", iniKey: "Autoclick",
-		help: "Right click 3 seconds after the mouse pointer stops. One click for every stop.`n`nA click or a key pressed during these 3 seconds cancels it. It does not click on an open menu, because that could choose a command.",
-		onEnable: () => Autoclick.Start(), onDisable: () => Autoclick.Stop()})
-
+	leftClick := Autoclick("Left", 3000)
+	Add({id: "AutoclickLeft", group: "Window modifiers", label: "Autoclick left mouse button", iniKey: "Autoclick",
+		help: "Left click 3 seconds after the mouse pointer stops. One click for every stop.`n`nA click or a key pressed during this time cancels it.",
+		onEnable: () => leftClick.Start(), onDisable: () => leftClick.Stop()})
+	rightClick := Autoclick("Right", 1000)
+	Add({id: "AutoclickRight", group: "Window modifiers", label: "Autoclick right mouse button", iniKey: "Autoclick right",
+		help: "Right click 1 second after the mouse pointer stops. One click for every stop.`n`nA click or a key pressed during this time cancels it. It does not click on an open menu.`n`nTogether with Autoclick left mouse button: the right click comes first and cancels the left one. When a menu is open, only the left button clicks, so you can choose a command.",
+		onEnable: () => rightClick.Start(), onDisable: () => rightClick.Stop()})
 	return features
 }
 
@@ -595,24 +599,30 @@ ToggleTransparency() {
 
 ; ================================================================ AUTOCLICK
 class Autoclick {
-	static DELAY := 3000
-	static BUTTON := "Right"
-	static timer := () => Autoclick.Check()
-	static watch := ""
+	static click := (button) => Click(button)	; replaced by the tests
 
-	static Start() {
+	__New(button, milliseconds) {
+		this.button := button
+		this.milliseconds := milliseconds
+		this.timer := () => this.Check()
+	}
+
+	Start() {
 		InstallKeybdHook()	; without it A_TimeIdleKeyboard also counts the mouse
-		this.watch := RestWatch(this.DELAY)
+		this.watch := RestWatch(this.milliseconds)
 		SetTimer(this.timer, 50)
 	}
 
-	static Stop() => SetTimer(this.timer, 0)
+	Stop() => SetTimer(this.timer, 0)
 
-	static Check() {
+	Check() {
 		CoordMode("Mouse", "Screen")
 		MouseGetPos(&x, &y)
-		if this.watch.Check(x, y, A_TickCount, this.IsUserBusy()) && !WinExist("ahk_class #32768")	; an open menu
-			Click(this.BUTTON)
+		if !this.watch.Check(x, y, A_TickCount, Autoclick.IsUserBusy())
+			return
+		if (this.button = "Right" && WinExist("ahk_class #32768"))	; an open menu
+			return
+		Autoclick.click.Call(this.button)
 	}
 
 	; A mouse button or a key was pressed since the last check

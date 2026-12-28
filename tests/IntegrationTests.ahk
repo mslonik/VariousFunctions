@@ -39,6 +39,19 @@ class WindowTests {
 		window.gui.Destroy()
 	}
 
+	; The window was created before the icon was set, so it had the icon of AutoHotkey
+	Test_window_has_the_icon_of_the_program() {
+		Icon(window, size) => SendMessage(0x7F, size, 0, window)	; WM_GETICON: 0 = title bar, 1 = taskbar
+		TraySetIcon("*")
+		plain := Gui(), window := MainWindow(FeatureManager(App.settings), GetGroups())
+		try {
+			for name, size in Map("title bar", 0, "taskbar", 1)
+				Assert.True(Icon(window.gui, size) && Icon(window.gui, size) != Icon(plain, size), name " has the default icon")
+			Assert.True(InStr(A_IconFile, "vh.ico"), "tray icon")
+		} finally
+			plain.Destroy(), window.gui.Destroy()
+	}
+
 	Test_every_label_fits() {
 		manager := FeatureManager(App.settings)
 		for item in GetFeatures()
@@ -329,22 +342,46 @@ class CapsLockTests {
 }
 
 class AutoclickTests {
-	Test_right_click_after_three_seconds() {
-		CoordMode("Mouse", "Screen"), MouseGetPos(&oldX, &oldY)
-		clicks := 0, window := Gui("+AlwaysOnTop", "VF autoclick")
-		OnMessage(0x204, counter := (*) => (clicks++, 0))	; WM_RBUTTONDOWN
+	; Times from the table of functions. The detection of clicks and keys is off, because a running copy
+	; of the program can click at the same moment, and that would cancel the click.
+	Test_left_click_after_three_seconds() => this.WithoutDetection(() => this.Check(this.FromTable("AutoclickLeft"), "Left", 2500, 900))
+	Test_right_click_after_one_second() => this.WithoutDetection(() => this.Check(this.FromTable("AutoclickRight"), "Right", 700, 600))
+	; With the detection: moving the mouse must not count as a key or a click
+	Test_mouse_movement_does_not_cancel() {
+		short := Autoclick("Left", 800)
+		this.Check({Enable: (*) => short.Start(), Disable: (*) => short.Stop()}, "Left", 500, 600)
+	}
+
+	WithoutDetection(test) {
+		original := Autoclick.GetOwnPropDesc("IsUserBusy")
+		Autoclick.DefineProp("IsUserBusy", {Call: (*) => false})
+		try
+			test()
+		finally
+			Autoclick.DefineProp("IsUserBusy", original)
+	}
+	FromTable(id) {
 		for item in GetFeatures()
-			if (item.id = "Autoclick")
-				auto := item
+			if (item.id = id)
+				return item
+	}
+
+	; No click after the first time, exactly one after the second.
+	; Clicks are recorded, not done: a running copy of the program may be clicking too.
+	Check(auto, button, early, later) {
+		CoordMode("Mouse", "Screen"), MouseGetPos(&oldX, &oldY)
+		clicks := "", saved := Autoclick.click
+		Autoclick.click := (button) => clicks .= button "|"
+		window := Gui("+AlwaysOnTop", "VF autoclick")
 		try {
-			window.Show("x200 y200 w300 h200"), WinWaitActive(window, , 3), WinGetPos(&x, &y, , , window)
+			window.Show("x200 y200 w300 h200"), WinGetPos(&x, &y, , , window)
 			auto.Enable(), Sleep(150)
-			MouseMove(x + 150, y + 120, 0), Sleep(2500)
-			Assert.Equal(clicks, 0, "too early")
-			Sleep(1000)
-			Assert.Equal(clicks, 1, "after 3 seconds")
+			MouseMove(x + 150, y + 120, 0), Sleep(early)
+			Assert.Equal(clicks, "", "too early")
+			Sleep(later)
+			Assert.Equal(clicks, button "|")
 		} finally
-			auto.Disable(), OnMessage(0x204, counter, 0), window.Destroy(), MouseMove(oldX, oldY, 0)
+			auto.Disable(), Autoclick.click := saved, window.Destroy(), MouseMove(oldX, oldY, 0)
 	}
 }
 

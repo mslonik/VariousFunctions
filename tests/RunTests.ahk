@@ -245,7 +245,7 @@ class FeatureTableTests {
 		manager := FeatureManager(Settings(A_Temp "\not_used.ini"))
 		for item in GetFeatures()
 			manager.Add(item)
-		Assert.True(manager.features.Length >= 30, "a function is missing")
+		Assert.True(manager.features.Length >= 31, "a function is missing")
 	}
 
 	Test_every_group_exists() {
@@ -261,7 +261,7 @@ class FeatureTableTests {
 		for item in GetFeatures()
 			if (item.group = "Window modifiers")
 				labels .= item.label "|"
-		Assert.Equal(labels, "Switcher|Always on top|Transparency switcher: mouse|Transparency switcher: keys|Autoclick|")
+		Assert.Equal(labels, "Switcher|Always on top|Transparency switcher: mouse|Transparency switcher: keys|Autoclick left mouse button|Autoclick right mouse button|")
 	}
 
 	Test_names_of_groups_and_functions() {
