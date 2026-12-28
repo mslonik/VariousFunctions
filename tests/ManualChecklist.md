@@ -22,3 +22,5 @@ Save your work before testing Suspend, Reboot and Shutdown.
 - [ ] Suspend, Reboot and Shutdown ask first; *No* does nothing.
 - [ ] Suspend: *Yes* puts the computer to sleep.
 - [ ] Foot switch: F13, F14, F15.
+- [ ] Capslock beep: high beep when it is switched on, low beep when it is switched off.
+- [ ] Autoclick: right click 3 seconds after the mouse stops, no click after typing or clicking in the meantime.

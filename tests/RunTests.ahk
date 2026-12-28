@@ -13,7 +13,7 @@
 
 ExitApp(TestRunner.Run(
 	SettingsTests, FeatureTests, FeatureManagerTests, FeatureTableTests, LayoutTests
-	, CaseTests, BracketTests, TranslationTests, BrowserTests, KeyboardTests, MarkdownTests, TransparencyTests, AutosaveTests, PathTests))
+	, CaseTests, BracketTests, TranslationTests, BrowserTests, KeyboardTests, MarkdownTests, ToggleWatchTests, RestWatchTests, TransparencyTests, AutosaveTests, PathTests))
 
 ; ---------------------------------------------------------------- helpers
 class TempDir {
@@ -245,7 +245,7 @@ class FeatureTableTests {
 		manager := FeatureManager(Settings(A_Temp "\not_used.ini"))
 		for item in GetFeatures()
 			manager.Add(item)
-		Assert.True(manager.features.Length >= 28, "a function is missing")
+		Assert.True(manager.features.Length >= 30, "a function is missing")
 	}
 
 	Test_every_group_exists() {
@@ -261,7 +261,7 @@ class FeatureTableTests {
 		for item in GetFeatures()
 			if (item.group = "Window modifiers")
 				labels .= item.label "|"
-		Assert.Equal(labels, "Switcher|Always on top|Transparency switcher: mouse|Transparency switcher: keys|")
+		Assert.Equal(labels, "Switcher|Always on top|Transparency switcher: mouse|Transparency switcher: keys|Autoclick|")
 	}
 
 	Test_names_of_groups_and_functions() {
@@ -278,7 +278,7 @@ class FeatureTableTests {
 	; All shortcuts of this group use the same keys
 	Test_window_modifiers_use_ctrl_and_win() {
 		for item in GetFeatures()
-			if (item.group = "Window modifiers" && item.id != "WindowSwitcher") {
+			if (item.group = "Window modifiers" && item.id != "WindowSwitcher" && item.hotkeys.Length) {
 				for pair in item.hotkeys
 					Assert.Equal(SubStr(pair[1], 1, 2), "^#", item.id)
 				Assert.True(InStr(item.help, "Ctrl + Win"), item.id)
@@ -287,7 +287,7 @@ class FeatureTableTests {
 
 	Test_the_key_is_called_Win() {
 		for item in GetFeatures()
-			Assert.False(InStr(item.help, "Windows", true), item.id)
+			Assert.False(RegExMatch(item.help, "\+ Windows|Windows (\+|key\b)"), item.id)	; Windows is the system, Win is the key
 	}
 
 	Test_every_function_has_a_description() {
@@ -511,11 +511,66 @@ class KeyboardTests {
 	}
 }
 
+; ---------------------------------------------------------------- Capslock beep
+class ToggleWatchTests {
+	Check(states, expected) {
+		watch := ToggleWatch(), result := ""
+		for state in states
+			result .= watch.Check(state) "|"
+		Assert.Equal(result, expected)
+	}
+	Test_state_at_start_is_silent() => this.Check([1, 1, 1], "|||")
+	Test_on_and_off_are_reported_once() => this.Check([0, 1, 1, 1, 0, 0, 0], "||on|||off||")
+	; Other scripts switch Capslock off and on for a moment while they type
+	Test_short_flash_is_ignored() => this.Check([1, 0, 1, 1, 0, 1], "||||||")
+}
+
+; ---------------------------------------------------------------- Autoclick
+class RestWatchTests {
+	Setup() => this.watch := RestWatch(3000)
+	; Checks with the cursor at x for some time, every 100 ms. Returns the number of clicks.
+	Stay(x, from, to, isBusy := false) {
+		clicks := 0
+		while (from <= to)
+			clicks += this.watch.Check(x, 0, from, isBusy), from += 100
+		return clicks
+	}
+
+	Test_no_click_before_the_first_move() => Assert.Equal(this.Stay(10, 0, 9000), 0)
+	Test_one_click_after_three_seconds() {
+		this.Stay(10, 0, 500)
+		Assert.Equal(this.Stay(50, 600, 3500), 0, "too early")
+		Assert.Equal(this.Stay(50, 3600, 20000), 1, "exactly one")
+	}
+	Test_every_stop_gives_a_click() {
+		this.Stay(10, 0, 500)
+		Assert.Equal(this.Stay(50, 600, 5000) + this.Stay(90, 5100, 9000), 2)
+	}
+	Test_movement_starts_the_time_again() {
+		this.Stay(10, 0, 500), this.Stay(50, 600, 3000)
+		Assert.Equal(this.Stay(90, 3100, 6000), 0)
+		Assert.Equal(this.Stay(90, 6100, 6100), 1)
+	}
+	Test_trembling_is_not_movement() {
+		this.Stay(10, 0, 500)
+		Assert.Equal(this.Stay(50, 600, 2000) + this.Stay(51, 2100, 3700), 1, "still counts")
+		Assert.Equal(this.Stay(50, 3800, 9000), 0, "no second click")
+	}
+	Test_click_or_key_of_the_user_cancels() {
+		this.Stay(10, 0, 500), this.Stay(50, 600, 1000), this.Stay(50, 1100, 1100, true)
+		Assert.Equal(this.Stay(50, 1200, 9000), 0)
+		Assert.Equal(this.Stay(90, 9100, 12100), 1, "works again after the next move")
+	}
+}
+
 ; ---------------------------------------------------------------- README
 class MarkdownTests {
-	Test_groups_labels_and_lines() {
-		text := FunctionsAsMarkdown([{name: "Empty", column: 1}, {name: "G1", column: 1}], [NewFeature({label: "One", help: "First`nSecond`n`nThird"})])
-		Assert.Equal(text, "### G1`n`n#### One`nFirst  `nSecond`n`nThird`n`n")
+	Test_every_function_is_a_collapsed_row_of_a_table() {
+		text := FunctionsAsMarkdown([{name: "Empty", column: 1}, {name: "G1", column: 1}], [NewFeature({label: "One", help: "First`nSecond`n`nThird"}), NewFeature({id: "B", label: "A & B", help: "Fourth"})])
+		Assert.Equal(text, "### G1`n`n<table>`n"
+			. "<tr><td width=`"1000`"><details><summary><b>One</b></summary>`n`nFirst  `nSecond`n`nThird`n`n</details></td></tr>`n"
+			. "<tr><td width=`"1000`"><details><summary><b>A &amp; B</b></summary>`n`nFourth`n`n</details></td></tr>`n"
+			. "</table>`n`n")
 	}
 	Test_special_signs_are_kept() {
 		text := FunctionsAsMarkdown([{name: "G1", column: 1}], [NewFeature({help: "a * b < c [ ( _"})])

@@ -60,6 +60,9 @@ GetFeatures() {
 		help: "Turn the volume up and down, by moving the mouse wheel over the taskbar.",
 		context: OverTaskbar,
 		hotkeys: [["WheelUp", () => Send("{Volume_Up}")], ["WheelDown", () => Send("{Volume_Down}")]]})
+	Add({id: "CapsLockBeep", group: "General", label: "Capslock beep", iniKey: "Capslock beep",
+		help: "A high beep when Capslock is switched on, a low beep when it is switched off.`n`nWindows has a similar function: Settings, Ease of Access, Keyboard, Use Toggle Keys. Switch it off there, otherwise you will hear both.`n`nThere is no beep when the Capslock key changes the size of letters (section Capitalization switcher), because it does not switch Capslock then.",
+		onEnable: () => CapsLockBeep.Start(), onDisable: () => CapsLockBeep.Stop()})
 
 	; ------------------------------------------------ Capitalization switcher
 	caseHelp := "Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.`n`n1st press: ALL CAPITALS, Good morning -> GOOD MORNING`n2nd press: Capital At The Beginning Of Each Word, GOOD MORNING -> Good Morning`n3rd press: small letters, Good Morning -> good morning`nNext press: from the beginning. A press that would change nothing is skipped.`n`nThe text stays selected, so you can press the key again. It does not work in Word, which has its own Shift + F3.`n`n"
@@ -139,6 +142,9 @@ GetFeatures() {
 	Add({id: "TransparencyKeys", group: "Window modifiers", label: "Transparency switcher: keys", iniKey: "Transparency",
 		help: "Toggle half transparency of the window, by pressing Ctrl + Win + F9.",
 		hotkeys: [["^#F9", ToggleTransparency]]})
+	Add({id: "Autoclick", group: "Window modifiers", label: "Autoclick", iniKey: "Autoclick",
+		help: "Right click 3 seconds after the mouse pointer stops. One click for every stop.`n`nA click or a key pressed during these 3 seconds cancels it. It does not click on an open menu, because that could choose a command.",
+		onEnable: () => Autoclick.Start(), onDisable: () => Autoclick.Stop()})
 
 	return features
 }
@@ -391,6 +397,28 @@ ActiveKeyboard() {
 	return DllCall("GetKeyboardLayout", "UInt", threadId, "Ptr")
 }
 
+; Beeps at every change of Capslock, also when another program changes it.
+class CapsLockBeep {
+	static ON := 1500, OFF := 500	; tones in Hz
+	static play := (tone, milliseconds) => SoundBeep(tone, milliseconds)	; replaced by the tests
+	static timer := () => CapsLockBeep.Check()
+	static watch := ""
+
+	static Start() {
+		this.watch := ToggleWatch()
+		this.Check()
+		SetTimer(this.timer, 50)
+	}
+
+	static Stop() => SetTimer(this.timer, 0)
+
+	static Check() {
+		change := this.watch.Check(GetKeyState("CapsLock", "T"))
+		if (change != "")
+			this.play.Call(change = "on" ? this.ON : this.OFF, 120)
+	}
+}
+
 SwitchWindow() {
 	Critical("On")
 	Send("{Ctrl Down}{LAlt Down}{Tab}")
@@ -563,6 +591,38 @@ ToggleTransparency() {
 	WinSetTransparent(makeTransparent ? 125 : "Off", window)
 	ToolTip("This window is now " (makeTransparent ? "semi-transparent" : "opaque"))
 	SetTimer(HideTip, -2000)
+}
+
+; ================================================================ AUTOCLICK
+class Autoclick {
+	static DELAY := 3000
+	static BUTTON := "Right"
+	static timer := () => Autoclick.Check()
+	static watch := ""
+
+	static Start() {
+		InstallKeybdHook()	; without it A_TimeIdleKeyboard also counts the mouse
+		this.watch := RestWatch(this.DELAY)
+		SetTimer(this.timer, 50)
+	}
+
+	static Stop() => SetTimer(this.timer, 0)
+
+	static Check() {
+		CoordMode("Mouse", "Screen")
+		MouseGetPos(&x, &y)
+		if this.watch.Check(x, y, A_TickCount, this.IsUserBusy()) && !WinExist("ahk_class #32768")	; an open menu
+			Click(this.BUTTON)
+	}
+
+	; A mouse button or a key was pressed since the last check
+	static IsUserBusy() {
+		isBusy := A_TimeIdleKeyboard < 60
+		for button in [1, 2, 4, 5, 6]	; left, right, middle, X1, X2
+			if DllCall("GetAsyncKeyState", "Int", button, "Short") & 0x8001
+				isBusy := true
+		return isBusy
+	}
 }
 
 ; ================================================================ WORD

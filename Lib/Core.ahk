@@ -204,10 +204,12 @@ FunctionsAsMarkdown(groups, features) {
 			if (item.group = group.name) {
 				text := RegExReplace(item.help, "([\\*_<\[``|])", "\$1")	; signs with a meaning in Markdown
 				text := RegExReplace(text, "(?<!`n)`n(?!`n)", "  `n")	; two spaces keep the end of line
-				section .= "#### " item.label "`n" text "`n`n"
+				label := StrReplace(StrReplace(item.label, "&", "&amp;"), "<", "&lt;")
+				; a row with a border; the description appears after a click on the label
+				section .= '<tr><td width="1000"><details><summary><b>' label "</b></summary>`n`n" text "`n`n</details></td></tr>`n"
 			}
 		if (section != "")
-			result .= "### " group.name "`n`n" section
+			result .= "### " group.name "`n`n<table>`n" section "</table>`n`n"
 	}
 	return result
 }
@@ -375,6 +377,56 @@ JsonParse(json) {
 			}
 		}
 		return result SubStr(raw, at)
+	}
+}
+
+; ================================================================ WATCHERS (called many times per second)
+; Tells when a switch, for example Capslock, was turned on or off.
+class ToggleWatch {
+	reported := ""	; "" = not known yet
+	previous := ""
+
+	; Returns "on", "off" or "". The new state must be seen twice, because other scripts
+	; can switch Capslock off and on again for a moment while they type.
+	Check(state) {
+		isStable := state = this.previous
+		this.previous := state
+		if (this.reported = "") {
+			this.reported := state
+			return ""
+		}
+		if (!isStable || state = this.reported)
+			return ""
+		this.reported := state
+		return state ? "on" : "off"
+	}
+}
+
+; Tells when the mouse pointer has rested for the given time after a movement.
+class RestWatch {
+	static TREMBLE := 3	; pixels: smaller movements do not count
+
+	__New(milliseconds) {
+		this.milliseconds := milliseconds
+		this.isWaiting := false
+		this.isKnown := false
+	}
+
+	; now: time in milliseconds. isBusy: the user is clicking or typing, which cancels the waiting.
+	; Returns true once for every stop.
+	Check(x, y, now, isBusy := false) {
+		if !this.isKnown {	; the position at the start is not a movement
+			this.x := x, this.y := y, this.isKnown := true
+			return false
+		}
+		if (Max(Abs(x - this.x), Abs(y - this.y)) >= RestWatch.TREMBLE)
+			this.x := x, this.y := y, this.since := now, this.isWaiting := true
+		if isBusy
+			this.isWaiting := false
+		if (!this.isWaiting || now - this.since < this.milliseconds)
+			return false
+		this.isWaiting := false
+		return true
 	}
 }
 

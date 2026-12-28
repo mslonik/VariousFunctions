@@ -15,7 +15,7 @@
 global WORK_DIR := A_Temp "\VariousFunctionsIntegration_" ProcessExist()
 App.settings := Settings(WORK_DIR "\test.ini")
 testGroups := []
-for testGroup in [WindowTests, PowerTests, TypingTests, KeyboardTests, TransparencyWindowTests, PaintTests, WordTests, TranslateTests]
+for testGroup in [WindowTests, PowerTests, TypingTests, KeyboardTests, CapsLockTests, AutoclickTests, TransparencyWindowTests, PaintTests, WordTests, TranslateTests]
 	if (!A_Args.Length || IsRequested(testGroup.Prototype.__Class))
 		testGroups.Push(testGroup)
 failed := TestRunner.Run(testGroups*)
@@ -238,6 +238,23 @@ class TypingTests {
 			brackets.Disable()
 	}
 
+	; Capital letter with either Shift key, and Shift pressed and released before the letter
+	Test_apostrophe_after_capital_letter() {
+		brackets := this.FeatureById("Brackets")
+		brackets.Enable()
+		try {
+			for name, shift in Map("left", ["LShift", "i"], "right", ["RShift", "i"]) {
+				this.edit.Value := "", LastTyped.Forget()
+				this.Press(shift*), Sleep(120), this.Press("'"), Sleep(60), this.Press("m"), Sleep(200)
+				Assert.Equal(this.edit.Value, "I'm", name " Shift")
+			}
+			this.edit.Value := "", LastTyped.Forget()
+			this.Press("i"), Sleep(60), this.Press("LShift"), Sleep(120), this.Press("'"), Sleep(200)
+			Assert.Equal(StrLen(this.edit.Value), 2, "Shift alone does not clear the letter: " this.edit.Value)
+		} finally
+			brackets.Disable()
+	}
+
 	; Holds down all keys in order, then releases them in reverse order.
 	Press(keys*) {
 		for key in keys
@@ -286,6 +303,48 @@ class KeyboardTests {
 			WinActivate(this.gui), WinWaitActive(this.gui, , 3)
 			Assert.Equal(inNewWindow, language, "in the next window")
 		}
+	}
+}
+
+; Capslock is switched for a moment and restored.
+class CapsLockTests {
+	Test_two_different_beeps() {
+		played := "", before := GetKeyState("CapsLock", "T"), saved := CapsLockBeep.play
+		CapsLockBeep.play := (tone, *) => played .= tone "|"
+		for item in GetFeatures()
+			if (item.id = "CapsLockBeep")
+				beep := item
+		try {
+			beep.Enable(), Sleep(200)
+			SetCapsLockState(!before), Sleep(300), SetCapsLockState(before), Sleep(300)
+			on := CapsLockBeep.ON "|", off := CapsLockBeep.OFF "|"
+			Assert.Equal(played, before ? off on : on off)
+			Assert.False(on = off, "the beeps must be different")
+			beep.Disable()
+			SetCapsLockState(!before), Sleep(200), SetCapsLockState(before), Sleep(200)
+			Assert.Equal(played, before ? off on : on off, "silent when switched off")
+		} finally
+			beep.Disable(), SetCapsLockState(before), CapsLockBeep.play := saved
+	}
+}
+
+class AutoclickTests {
+	Test_right_click_after_three_seconds() {
+		CoordMode("Mouse", "Screen"), MouseGetPos(&oldX, &oldY)
+		clicks := 0, window := Gui("+AlwaysOnTop", "VF autoclick")
+		OnMessage(0x204, counter := (*) => (clicks++, 0))	; WM_RBUTTONDOWN
+		for item in GetFeatures()
+			if (item.id = "Autoclick")
+				auto := item
+		try {
+			window.Show("x200 y200 w300 h200"), WinWaitActive(window, , 3), WinGetPos(&x, &y, , , window)
+			auto.Enable(), Sleep(150)
+			MouseMove(x + 150, y + 120, 0), Sleep(2500)
+			Assert.Equal(clicks, 0, "too early")
+			Sleep(1000)
+			Assert.Equal(clicks, 1, "after 3 seconds")
+		} finally
+			auto.Disable(), OnMessage(0x204, counter, 0), window.Destroy(), MouseMove(oldX, oldY, 0)
 	}
 }
 
