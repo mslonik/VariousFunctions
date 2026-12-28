@@ -9,7 +9,7 @@ class MainWindow {
 		this.checkboxes := Map()
 		layout := ComputeLayout(groups, manager.features)
 
-		this.gui := Gui(, "Various functions")
+		this.gui := Gui(, "Various Functions (Win + Ctrl + V, toggle)")
 		this.gui.SetFont("s9", "Segoe UI")
 		this.gui.OnEvent("Escape", (*) => this.gui.Hide())
 		try this.gui.Add("Picture", "x8 y8 w47 h47", A_IsCompiled ? A_ScriptFullPath : A_ScriptDir "\vh.ico")

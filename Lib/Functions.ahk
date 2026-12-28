@@ -25,8 +25,8 @@ GetGroups() => [
 	{name: "Capitalization switcher", column: 1},
 	{name: "Foot switch", column: 2},
 	{name: "Google translate", column: 2},
-	{name: "Power PC", column: 2},
-	{name: "Functions in MS Word", column: 3},
+	{name: "Power PC shortcuts", column: 2},
+	{name: "MS Word functions", column: 3},
 	{name: "Run . . .", column: 3},
 	{name: "Window modifiers", column: 3}
 ]
@@ -47,11 +47,11 @@ GetFeatures() {
 		help: "Opens up to 10 saved links in Chrome, Edge or Firefox, when this function is switched on and at every start of the program. Click ⓘ to choose the browser and type the links.",
 		configure: ShowOpenTabsWindow, onEnable: OpenSavedTabs})
 	Add({id: "Brackets", group: "General", label: "Parenthesis watcher", iniKey: "Parenthesis",
-		help: 'After pressing { [ ( or " the closing sign } ] ) or " also appears and the caret stays between them.`n`nTo put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.',
-		hotkeys: [["(", () => TypeBrackets("(")], ["[", () => TypeBrackets("[")], ["{", () => TypeBrackets("{")], ['"', () => TypeBrackets('"')]],
+		help: 'After pressing { [ ( " or `' the closing sign } ] ) " or `' also appears and the caret stays between them.`n`nTo put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.',
+		hotkeys: [["(", () => TypeBrackets("(")], ["[", () => TypeBrackets("[")], ["{", () => TypeBrackets("{")], ['"', () => TypeBrackets('"')], ["'", () => TypeBrackets("'")]],
 		onEnable: () => SelectionWatcher.Use(), onDisable: () => SelectionWatcher.Release()})
 	Add({id: "Keyboard", group: "General", label: "US keyboard", iniKey: "Set English Keyboard",
-		help: "On: English (US) keyboard. Off: Polish keyboard.`n`nA message shows which keyboard was active before and which one is active now.",
+		help: "On: English (US) keyboard. Off: Polish programmer keyboard (AltGr + key to get diacritic).`n`nA message shows which keyboard was active before and which one is active now.",
 		onEnable: () => SetKeyboard(0x0409), onDisable: () => SetKeyboard(0x0415)})
 	Add({id: "RightClick", group: "General", label: "Right-click context menu", iniKey: "AltGr",
 		help: "Redirects AltGr -> context menu`n(only in English keyboard layout).",
@@ -93,19 +93,19 @@ GetFeatures() {
 		help: "Translate from Polish to English, by selecting text and pressing Win + t.`n`nThe selected text is sent to Google.",
 		hotkeys: [["#t", () => TranslateSelection("pl", "en")]]})
 
-	; ------------------------------------------------ Power PC
-	Add({id: "Suspend", group: "Power PC", label: "Suspend", iniKey: "Suspend",
+	; ------------------------------------------------ Power PC shortcuts
+	Add({id: "Suspend", group: "Power PC shortcuts", label: "Suspend (Ctrl + Shift + F1)", iniKey: "Suspend",
 		help: "Suspend, by pressing Ctrl + Shift + F1. You will be asked to confirm.",
 		hotkeys: [["^+F1", AskSuspend]]})
-	Add({id: "Reboot", group: "Power PC", label: "Reboot", iniKey: "Reboot",
+	Add({id: "Reboot", group: "Power PC shortcuts", label: "Reboot (Ctrl + Shift + F2)", iniKey: "Reboot",
 		help: "Reboot, by pressing Ctrl + Volume Up or Ctrl + Shift + F2. You will be asked to confirm.",
 		hotkeys: [["^Volume_Up", AskReboot], ["^+F2", AskReboot]]})
-	Add({id: "Shutdown", group: "Power PC", label: "Shutdown", iniKey: "Shutdown",
+	Add({id: "Shutdown", group: "Power PC shortcuts", label: "Shutdown (Ctrl + Shift + F3)", iniKey: "Shutdown",
 		help: "Shut down, by pressing Ctrl + Volume Mute or Ctrl + Shift + F3. You will be asked to confirm.",
 		hotkeys: [["^Volume_Mute", AskShutdown], ["^+F3", AskShutdown]]})
 
-	; ------------------------------------------------ Functions in MS Word
-	Add({id: "Autosave", group: "Functions in MS Word", label: "Autosave", iniKey: "Autosave",
+	; ------------------------------------------------ MS Word functions
+	Add({id: "Autosave", group: "MS Word functions", label: "Autosave", iniKey: "Autosave",
 		help: "Every 10 minutes saves the open Word documents and copies the changed ones to the backup folder. The folder is AutosaveFolder in section [Paths] of the settings file, by default " Autosave.DEFAULT_FOLDER ".",
 		onEnable: () => Autosave.Start(), onDisable: () => Autosave.Stop()})
 
@@ -128,16 +128,16 @@ GetFeatures() {
 
 	; ------------------------------------------------ Window modifiers
 	Add({id: "WindowSwitcher", group: "Window modifiers", label: "Switcher", iniKey: "Window Switcher",
-		help: "Switches between windows by pressing Left Windows key and Left Alt key, then you can move between windows by using ← → ↑ ↓",
+		help: "Switches between windows by pressing Left Win key and Left Alt key, then you can move between windows by using ← → ↑ ↓",
 		hotkeys: [["LWin & LAlt", SwitchWindow], ["LAlt & LWin", SwitchWindow]]})
 	Add({id: "AlwaysOnTop", group: "Window modifiers", label: "Always on top", iniKey: "Always on top",
-		help: "Toggle window parameter always on top, by pressing Ctrl + Windows + F8.",
+		help: "Toggle window parameter always on top, by pressing Ctrl + Win + F8.",
 		hotkeys: [["^#F8", ToggleAlwaysOnTop]]})
 	Add({id: "TransparencyMouse", group: "Window modifiers", label: "Transparency switcher: mouse", iniKey: "Transparency Mouse",
-		help: "Change window transparency in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.",
+		help: "Change transparency of the window under the mouse cursor in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.",
 		hotkeys: [["^+WheelDown", () => StepTransparency(-10)], ["^+WheelUp", () => StepTransparency(10)]]})
 	Add({id: "TransparencyKeys", group: "Window modifiers", label: "Transparency switcher: keys", iniKey: "Transparency",
-		help: "Toggle half transparency of the window, by pressing Ctrl + Windows + F9.",
+		help: "Toggle half transparency of the window, by pressing Ctrl + Win + F9.",
 		hotkeys: [["^#F9", ToggleTransparency]]})
 
 	return features
@@ -513,7 +513,8 @@ class Power {
 }
 ; ================================================================ TRANSPARENCY
 StepTransparency(step) {
-	if !(window := WinExist("A"))
+	MouseGetPos(, , &window)	; the wheel belongs to the window under the cursor, active or not
+	if (!window || WinGetClass(window) ~= "^(Shell_TrayWnd|Shell_SecondaryTrayWnd|Progman|WorkerW)$")	; taskbar and desktop
 		return
 	next := NextTransparency(WinGetTransparent(window), step)
 	WinSetTransparent(next.alpha, window)

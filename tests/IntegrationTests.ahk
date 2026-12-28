@@ -54,6 +54,12 @@ class WindowTests {
 		Assert.Equal(tooLong, "")
 	}
 
+	Test_title_shows_the_shortcut() {
+		window := MainWindow(FeatureManager(App.settings), GetGroups())
+		Assert.Equal(window.gui.Title, "Various Functions (Win + Ctrl + V, toggle)")
+		window.gui.Destroy()
+	}
+
 	Test_shortcut_shows_and_hides_the_window() {
 		window := MainWindow(FeatureManager(App.settings), GetGroups())
 		IsVisible() => DllCall("IsWindowVisible", "Ptr", window.gui.Hwnd)
@@ -263,6 +269,20 @@ class KeyboardTests {
 }
 
 class TransparencyWindowTests {
+	; The wheel works on the window under the cursor, also when another window is active
+	Test_wheel_changes_the_window_under_the_cursor() {
+		CoordMode("Mouse", "Screen"), MouseGetPos(&oldX, &oldY)
+		target := Gui("+AlwaysOnTop", "VF target"), active := Gui("+AlwaysOnTop", "VF active")
+		try {
+			target.Show("x100 y100 w200 h150"), active.Show("x500 y100 w200 h150"), WinWaitActive(active, , 3)
+			WinGetPos(&x, &y, &w, &h, target)
+			MouseMove(x + w // 2, y + h // 2, 0), Sleep(50)
+			StepTransparency(-10), StepTransparency(-10)
+			Assert.Equal(WinGetTransparent(target), 204, "under the cursor")
+			Assert.Equal(WinGetTransparent(active), "", "active window")
+		} finally
+			MouseMove(oldX, oldY, 0), target.Destroy(), active.Destroy()
+	}
 	Test_each_window_has_its_own_state() {
 		first := Gui(, "VF test 1"), second := Gui(, "VF test 2")
 		try {

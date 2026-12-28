@@ -249,7 +249,7 @@ IsLetter(char) => IsUpper(char, "Locale") || IsLower(char, "Locale")
 HasLetters(text) => !(StrUpper(text) == StrLower(text))
 ; ================================================================ BRACKETS
 WrapInBrackets(opening, text := "") {
-	static closing := Map("(", ")", "[", "]", "{", "}", '"', '"')
+	static closing := Map("(", ")", "[", "]", "{", "}", '"', '"', "'", "'")
 	return opening text closing[opening]
 }
 

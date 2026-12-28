@@ -33,12 +33,12 @@ Switch tabs in the browser (and in Total Commander), by pressing Xbutton1 and Xb
 Opens up to 10 saved links in Chrome, Edge or Firefox, when this function is switched on and at every start of the program. Click ⓘ to choose the browser and type the links.
 
 #### Parenthesis watcher
-After pressing { \[ ( or " the closing sign } ] ) or " also appears and the caret stays between them.
+After pressing { \[ ( " or ' the closing sign } ] ) " or ' also appears and the caret stays between them.
 
 To put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.
 
 #### US keyboard
-On: English (US) keyboard. Off: Polish keyboard.
+On: English (US) keyboard. Off: Polish programmer keyboard (AltGr + key to get diacritic).
 
 A message shows which keyboard was active before and which one is active now.
 
@@ -110,18 +110,18 @@ Translate from Polish to English, by selecting text and pressing Win + t.
 
 The selected text is sent to Google.
 
-### Power PC
+### Power PC shortcuts
 
-#### Suspend
+#### Suspend (Ctrl + Shift + F1)
 Suspend, by pressing Ctrl + Shift + F1. You will be asked to confirm.
 
-#### Reboot
+#### Reboot (Ctrl + Shift + F2)
 Reboot, by pressing Ctrl + Volume Up or Ctrl + Shift + F2. You will be asked to confirm.
 
-#### Shutdown
+#### Shutdown (Ctrl + Shift + F3)
 Shut down, by pressing Ctrl + Volume Mute or Ctrl + Shift + F3. You will be asked to confirm.
 
-### Functions in MS Word
+### MS Word functions
 
 #### Autosave
 Every 10 minutes saves the open Word documents and copies the changed ones to the backup folder. The folder is AutosaveFolder in section \[Paths] of the settings file, by default C:\\temp1\\KopiaZapasowaPlikowWord.
@@ -146,16 +146,16 @@ Take a picture of a part of the screen, by pressing PrintScreen.
 ### Window modifiers
 
 #### Switcher
-Switches between windows by pressing Left Windows key and Left Alt key, then you can move between windows by using ← → ↑ ↓
+Switches between windows by pressing Left Win key and Left Alt key, then you can move between windows by using ← → ↑ ↓
 
 #### Always on top
-Toggle window parameter always on top, by pressing Ctrl + Windows + F8.
+Toggle window parameter always on top, by pressing Ctrl + Win + F8.
 
 #### Transparency switcher: mouse
-Change window transparency in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.
+Change transparency of the window under the mouse cursor in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.
 
 #### Transparency switcher: keys
-Toggle half transparency of the window, by pressing Ctrl + Windows + F9.
+Toggle half transparency of the window, by pressing Ctrl + Win + F9.
 
 <!-- descriptions: end -->
 

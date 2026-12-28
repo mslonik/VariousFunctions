@@ -9,7 +9,7 @@
 ;   tools\UpdateReadme.ahk copies descriptions of functions to README.md
 
 ; Each @Ahk2Exe-Let line reads the line directly above it, so keep these pairs together
-global AppVersion			:= "2.1.0"
+global AppVersion			:= "2.1.1"
 ;@Ahk2Exe-Let vAppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 global AppIcon				:= "vh.ico"
 ;@Ahk2Exe-Let vAppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%

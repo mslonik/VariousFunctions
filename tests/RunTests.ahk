@@ -264,6 +264,22 @@ class FeatureTableTests {
 		Assert.Equal(labels, "Switcher|Always on top|Transparency switcher: mouse|Transparency switcher: keys|")
 	}
 
+	Test_names_of_groups_and_functions() {
+		groups := "", labels := ""
+		for group in GetGroups()
+			groups .= group.name "|"
+		for item in GetFeatures()
+			if (item.group = "Power PC shortcuts")
+				labels .= item.label "|"
+		Assert.True(InStr(groups, "|Power PC shortcuts|MS Word functions|"), groups)
+		Assert.Equal(labels, "Suspend (Ctrl + Shift + F1)|Reboot (Ctrl + Shift + F2)|Shutdown (Ctrl + Shift + F3)|")
+	}
+
+	Test_the_key_is_called_Win() {
+		for item in GetFeatures()
+			Assert.False(InStr(item.help, "Windows", true), item.id)
+	}
+
 	Test_every_function_has_a_description() {
 		for item in GetFeatures()
 			Assert.True(item.help != "", item.id " has no help")
@@ -389,6 +405,16 @@ class BracketTests {
 		Assert.Equal(WrapInBrackets("["), "[]")
 		Assert.Equal(WrapInBrackets("{"), "{}")
 		Assert.Equal(WrapInBrackets('"'), '""')
+		Assert.Equal(WrapInBrackets("'"), "''")
+	}
+	Test_every_pair_has_a_hotkey() {
+		for item in GetFeatures()
+			if (item.id = "Brackets") {
+				keys := ""
+				for pair in item.hotkeys
+					keys .= pair[1]
+				Assert.Equal(keys, "([{`"'")
+			}
 	}
 	Test_selected_text_is_kept_literally() => Assert.Equal(WrapInBrackets("(", "a+b^c!{x}#"), "(a+b^c!{x}#)")
 }
