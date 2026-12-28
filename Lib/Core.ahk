@@ -196,40 +196,40 @@ ComputeLayout(groups, features) {
 }
 
 ; ================================================================ CHANGE CASE
-; dog -> Dog -> DOG -> dog. Works on words, sentences and many lines.
-NextCase(text) {
-	hasUpper := false, hasLower := false
-	loop parse text {
-		if IsUpper(A_LoopField, "Locale")
-			hasUpper := true
-		else if IsLower(A_LoopField, "Locale")
-			hasLower := true
+; Every press on the same text gives the next form: DOG HOUSE -> Dog House -> dog house -> DOG HOUSE ...
+; A press that would change nothing is skipped. Other text starts from capitals again.
+class CaseCycle {
+	static FORMS := [StrUpper, CapitalizeWords, StrLower]
+
+	last := {text: "", place: "", form: 0}
+
+	; place: anything that identifies where the text is, for example the window
+	Next(text, place := "") {
+		form := (text == this.last.text && place = this.last.place) ? this.last.form : 0
+		loop CaseCycle.FORMS.Length {
+			form := Mod(form, CaseCycle.FORMS.Length) + 1
+			changeForm := CaseCycle.FORMS[form]
+			result := changeForm(text)
+			if !(result == text)
+				break
+		}
+		this.last := {text: result, place: place, form: form}
+		return result
 	}
-	if (hasUpper && hasLower)
-		return StrUpper(text)
-	if hasUpper
-		return StrLower(text)
-	if !hasLower
-		return text
-	result := CapitalizeSentences(text)
-	return result == text ? StrUpper(text) : result
 }
 
-CapitalizeSentences(text) {
-	result := "", atStart := true
+; good MORNING -> Good Morning. Apostrophes and digits belong to a word: Don't, 3rd.
+CapitalizeWords(text) {
+	result := "", insideWord := false
 	loop parse text {
-		char := A_LoopField
-		if (char = "." || char = "`n")
-			atStart := true
-		else if (atStart && !IsSpace(char)) {
-			char := StrUpper(char)
-			atStart := false
-		}
-		result .= char
+		result .= insideWord ? StrLower(A_LoopField) : StrUpper(A_LoopField)
+		insideWord := IsLetter(A_LoopField) || A_LoopField ~= "[\d'’]"
 	}
 	return result
 }
 
+IsLetter(char) => IsUpper(char, "Locale") || IsLower(char, "Locale")
+HasLetters(text) => !(StrUpper(text) == StrLower(text))
 ; ================================================================ BRACKETS
 WrapInBrackets(opening, text := "") {
 	static closing := Map("(", ")", "[", "]", "{", "}", '"', '"')

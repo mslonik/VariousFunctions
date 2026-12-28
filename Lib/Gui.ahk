@@ -30,7 +30,7 @@ class MainWindow {
 		checkbox := this.gui.Add("CheckBox", MainWindow.Position({x: row.x, y: row.y, w: row.w - 28, h: row.h}), item.label)
 		checkbox.OnEvent("Click", (*) => this.Toggle(item))
 		this.checkboxes[item.id] := checkbox
-		button := this.gui.Add("Button", MainWindow.Position({x: row.x + row.w - 24, y: row.y, w: 24, h: row.h}), "?")
+		button := this.gui.Add("Button", MainWindow.Position({x: row.x + row.w - 24, y: row.y, w: 24, h: row.h}), "ⓘ")
 		button.OnEvent("Click", (*) => item.configure ? item.configure.Call() : MsgBox(item.help, item.label, "Owner" this.gui.Hwnd))
 	}
 

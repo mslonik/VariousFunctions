@@ -2,21 +2,21 @@
 ; ================================================================ HOW TO ADD A FUNCTION
 ; 1. Write the action as a plain function in this file (or in a new file in Lib, included in VariousFunctions.ahk).
 ; 2. Add one Feature({...}) entry to GetFeatures().
-; The checkbox, the "?" button, saving the choice and switching on / off then work by themselves.
+; The checkbox, the ⓘ button, saving the choice and switching on / off then work by themselves.
 ;
 ; Fields of an entry:
 ;   id          unique name, used only in the code
 ;   group       name from GetGroups(), decides where the checkbox appears
 ;   label       text of the checkbox
 ;   iniKey      unique name in the settings file; do not change it later, or users lose their choice
-;   help        text shown by the "?" button
+;   help        text shown by the ⓘ button
 ; Optional:
 ;   hotkeys     [[key, action], ...]; the action is a function without parameters
 ;   hotstrings  [[trigger, replacement], ...]
-;   context     where hotkeys work, for example InWord; without it they work everywhere
+;   context     where hotkeys work, for example InPaint; without it they work everywhere
 ;   onEnable    extra action when the function is switched on (also at startup)
 ;   onDisable   extra action when the function is switched off
-;   configure   action of the "?" button, used instead of help
+;   configure   action of the ⓘ button, used instead of help
 ;
 ; Hotkey signs: ^ Ctrl, + Shift, ! Alt, # Win, ~ the key also keeps its normal meaning.
 
@@ -28,7 +28,7 @@ GetGroups() => [
 	{name: "Power PC", column: 2},
 	{name: "Transparency switcher", column: 2},
 	{name: "Functions in MS Word", column: 3},
-	{name: "Run . . .", column: 4}
+	{name: "Run . . .", column: 3}
 ]
 
 GetFeatures() {
@@ -49,12 +49,9 @@ GetFeatures() {
 	Add({id: "OpenTabs", group: "General", label: "Open tabs in Browser", iniKey: "Browser",
 		configure: ShowOpenTabsWindow, onEnable: OpenSavedTabs})
 	Add({id: "Brackets", group: "General", label: "Parenthesis watcher", iniKey: "Parenthesis",
-		help: 'After pressing { [ ( or " the closing sign } ] ) or " also appears and the caret stays between them.`n`nTo put existing text in brackets, select it with {Shift} + {←} or {→} (also with {Ctrl}) and press the opening sign.',
-		hotkeys: [["(", () => BracketWatcher.Type("(")], ["[", () => BracketWatcher.Type("[")], ["{", () => BracketWatcher.Type("{")], ['"', () => BracketWatcher.Type('"')],
-			["~+Left", () => BracketWatcher.SelectionStarted()], ["~+Right", () => BracketWatcher.SelectionStarted()],
-			["~^+Left", () => BracketWatcher.SelectionStarted()], ["~^+Right", () => BracketWatcher.SelectionStarted()],
-			["~LButton", () => BracketWatcher.Forget()]],
-		onDisable: () => BracketWatcher.Forget()})
+		help: 'After pressing { [ ( or " the closing sign } ] ) or " also appears and the caret stays between them.`n`nTo put existing text in brackets, select it with {Shift} + arrows (also with {Ctrl}, {Home}, {End}) and press the opening sign.',
+		hotkeys: [["(", () => TypeBrackets("(")], ["[", () => TypeBrackets("[")], ["{", () => TypeBrackets("{")], ['"', () => TypeBrackets('"')]],
+		onEnable: () => SelectionWatcher.Use(), onDisable: () => SelectionWatcher.Release()})
 	Add({id: "Keyboard", group: "General", label: "US keyboard", iniKey: "Set English Keyboard",
 		help: "On: English (US) keyboard. Off: Polish keyboard.`n`nA message shows which keyboard was active before and which one is active now.",
 		onEnable: () => SetKeyboard(0x0409), onDisable: () => SetKeyboard(0x0415)})
@@ -70,12 +67,17 @@ GetFeatures() {
 		hotkeys: [["LWin & LAlt", SwitchWindow], ["LAlt & LWin", SwitchWindow]]})
 
 	; ------------------------------------------------ Capitalization switcher
-	caseHelp := " to change capitalization of the letters.`n`nEXAMPLES:`nDog is jumping -> DOG IS JUMPING`nDog -> DOG`nDOG IS JUMPING -> dog is jumping`nDOG -> dog`ndog is jumping -> Dog is jumping`ndog -> Dog`n`nIt works everywhere except Word, because Word already has this function."
+	caseHelp := "Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.`n`n1st press: ALL CAPITALS, Good morning -> GOOD MORNING`n2nd press: Capital At The Beginning Of Each Word, GOOD MORNING -> Good Morning`n3rd press: small letters, Good Morning -> good morning`nNext press: from the beginning. A press that would change nothing is skipped.`n`nThe text stays selected, so you can press the key again. It does not work in Word, which has its own {Shift} + {F3}.`n`n"
 	Add({id: "CaseCapsLock", group: "Capitalization switcher", label: "Capslock", iniKey: "Capitalize Capslock",
-		help: "Press {Capslock}" caseHelp, context: NotInWord, hotkeys: [["CapsLock", ChangeCase]]})
+		help: caseHelp "Key: {Capslock}. It does not switch capital letters on while this function is active.",
+		context: NotInWord, hotkeys: [["CapsLock", ChangeCase]]})
 	Add({id: "CaseShiftF3", group: "Capitalization switcher", label: "Shift + F3", iniKey: "Capitalize Shift",
-		help: "Press {Shift} + {F3}" caseHelp, context: NotInWord, hotkeys: [["+F3", ChangeCase]]})
-
+		help: caseHelp "Key: {Shift} + {F3}.",
+		context: NotInWord, hotkeys: [["+F3", ChangeCase]]})
+	Add({id: "CaseTab", group: "Capitalization switcher", label: "Tab (after selecting)", iniKey: "Capitalize Tab",
+		help: caseHelp "Key: {Tab}, but only right after you select text with {Shift} + arrows (also with {Ctrl}, {Home}, {End}). Otherwise it is a normal {Tab}.",
+		context: AfterSelecting, hotkeys: [["Tab", ChangeCase]],
+		onEnable: () => SelectionWatcher.Use(), onDisable: () => SelectionWatcher.Release()})
 	; ------------------------------------------------ Foot switch
 	Add({id: "F13", group: "Foot switch", label: "F13", iniKey: "F13",
 		help: "Switch windows in the taskbar, by pressing {F13}.",
@@ -115,39 +117,9 @@ GetFeatures() {
 		hotkeys: [["^#F9", ToggleTransparency]]})
 
 	; ------------------------------------------------ Functions in MS Word
-	Add({id: "AlignLeft", group: "Functions in MS Word", label: "Align Left", iniKey: "Align Left",
-		help: "Align your content with the left margin, by pressing {Ctrl} + {Shift} + l.",
-		context: InWord, hotkeys: [["^+l", () => Send("^l")]]})
-	Add({id: "ApplyStyles", group: "Functions in MS Word", label: "Apply styles", iniKey: "Apply Styles",
-		help: "Open and close the Apply Styles window, by pressing {Ctrl} + {Shift} + s.",
-		context: InWord, hotkeys: [["^+s", WithWord(WordToggleApplyStyles)]]})
 	Add({id: "Autosave", group: "Functions in MS Word", label: "Autosave", iniKey: "Autosave",
 		help: "Every 10 minutes saves the open Word documents and copies the changed ones to the backup folder. The folder is AutosaveFolder in section [Paths] of the settings file, by default " Autosave.DEFAULT_FOLDER ".",
 		onEnable: () => Autosave.Start(), onDisable: () => Autosave.Stop()})
-	Add({id: "DeleteLine", group: "Functions in MS Word", label: "Delete Line", iniKey: "Delete Line",
-		help: "Delete whole text line, by pressing {Ctrl} + l.",
-		context: InWord, hotkeys: [["^l", WithWord(WordDeleteLine)]]})
-	Add({id: "HideText", group: "Functions in MS Word", label: "Hide text", iniKey: "Hidetext",
-		help: "Hide or unhide selected text, by pressing {Ctrl} + {Shift} + h.",
-		context: InWord, hotkeys: [["^+h", WithWord(WordToggleHidden)]]})
-	Add({id: "ShowHidden", group: "Functions in MS Word", label: "Show hidden text", iniKey: "Showtext",
-		help: "Show or hide hidden text and non-printing characters, by pressing {Ctrl} + *.",
-		context: InWord, hotkeys: [["^*", WithWord(WordToggleShowHidden)]]})
-	Add({id: "MoveLine", group: "Functions in MS Word", label: "Line up and down", iniKey: "LineUp",
-		help: "Alt + ↑: move the current paragraph up by one line.`nAlt + ↓: move the current paragraph down by one line.",
-		context: InWord, hotkeys: [["!Up", WithWord(WordMoveUp)], ["!Down", WithWord(WordMoveDown)]]})
-	Add({id: "Hyperlink", group: "Functions in MS Word", label: "Hyperlink", iniKey: "Hyperlink",
-		help: "Add hyperlink to selected text, by pressing {Ctrl} + k.",
-		context: InWord, hotkeys: [["^k", WithWord(WordInsertHyperlink)]]})
-	Add({id: "OpenPath", group: "Functions in MS Word", label: "Open and show path", iniKey: "Open and Show Path",
-		help: 'Show the full path of the document on its title bar and open the "Open" window, by pressing {Ctrl} + o. Press {Esc} to close it.',
-		context: InWord, hotkeys: [["^o", OpenAndShowPath]]})
-	Add({id: "Strikethrough", group: "Functions in MS Word", label: "Strikethrough text", iniKey: "Strikethrough Text",
-		help: "Strike selected text through, by pressing {Ctrl} + {Shift} + x.",
-		context: InWord, hotkeys: [["^+x", WithWord(WordToggleStrikethrough)]]})
-	Add({id: "Table", group: "Functions in MS Word", label: "Table", iniKey: "Table",
-		help: 'Type "tabela" and press {Tab}: you receive | | |. Press {Enter} and Word makes a table.',
-		context: InWord, hotstrings: [[":*:tabela`t", "| | |"]]})
 
 	; ------------------------------------------------ Run . . .
 	Add({id: "RunKeePass", group: "Run . . .", label: "KeePass", iniKey: "KeePass",
@@ -170,12 +142,13 @@ GetFeatures() {
 }
 
 ; ================================================================ CONTEXTS (where hotkeys work)
-InWord() => HotIfWinActive("ahk_exe WINWORD.EXE")
 NotInWord() => HotIfWinNotActive("ahk_exe WINWORD.EXE")
 InPaint() => HotIfWinActive("ahk_class MSPaintApp")
 OverTaskbar() => HotIf(IsMouseOverTaskbar)
+AfterSelecting() => HotIf(IsTextJustSelected)
 
-; HotIf recognizes this condition by the function itself, so it must stay a named function.
+; HotIf recognizes these conditions by the function itself, so they must stay named functions.
+IsTextJustSelected(*) => SelectionWatcher.IsFresh() && !WinActive("ahk_exe WINWORD.EXE")
 IsMouseOverTaskbar(*) {
 	MouseGetPos(, , &window)
 	return window && WinExist("ahk_class Shell_TrayWnd ahk_id " window)
@@ -197,9 +170,92 @@ CopySelection(seconds := 0.5) {
 	saved := ClipboardAll()
 	A_Clipboard := ""
 	Send("^c")
-	text := ClipWait(seconds) ? A_Clipboard : ""
+	text := ClipWait(seconds) && !IsWholeLineCopied() ? A_Clipboard : ""
 	A_Clipboard := saved
 	return text
+}
+
+; Some editors copy the whole line when nothing is selected, and mark it in the clipboard:
+; Notepad++ and other Scintilla editors with one format, VS Code with a note in its own data.
+IsWholeLineCopied() {
+	static scintilla := DllCall("RegisterClipboardFormat", "Str", "MSDEVLineSelect", "UInt")
+	static chromium := DllCall("RegisterClipboardFormat", "Str", "Chromium Web Custom MIME Data Format", "UInt")
+	if DllCall("IsClipboardFormatAvailable", "UInt", scintilla)
+		return true
+	if !DllCall("IsClipboardFormatAvailable", "UInt", chromium)
+		return false
+	data := ClipboardAll(), pos := 0
+	while (pos + 8 <= data.Size && id := NumGet(data, pos, "UInt")) {	; blocks: format id, size, data
+		size := NumGet(data, pos + 4, "UInt"), pos += 8
+		if (id = chromium) {
+			loop size // 2	; zeros would end the text too early
+				if !NumGet(data, at := pos + (A_Index - 1) * 2, "UShort")
+					NumPut("UShort", 32, data, at)
+			return InStr(StrGet(data.Ptr + pos, size // 2, "UTF-16"), '"isFromEmptySelection":true') > 0
+		}
+		pos += size
+	}
+	return false
+}
+
+; Puts text in place of the selection and leaves the clipboard as it was.
+PasteText(text) {
+	saved := ClipboardAll()
+	A_Clipboard := text
+	Send("^v")
+	Sleep(200)	; the program needs time to read the clipboard
+	A_Clipboard := saved
+}
+
+; Remembers that text was selected with the keyboard a moment ago. Any other key or a click ends it.
+; Functions that need it call Use() when enabled and Release() when disabled.
+class SelectionWatcher {
+	static window := 0	; window with the selection, 0 = none
+	static users := 0
+	static keys := ""
+	static hook := ""
+
+	static Use() {
+		if this.users++
+			return
+		if !this.keys {
+			hotkeys := [["~LButton", () => this.Forget()]]
+			for modifiers in ["~+", "~^+"]
+				for key in ["Left", "Right", "Up", "Down", "Home", "End"]
+					hotkeys.Push([modifiers key, () => this.Mark()])
+			this.keys := Feature({id: "SelectionWatcher", group: "", label: "", iniKey: "", hotkeys: hotkeys})
+		}
+		this.keys.Enable()
+	}
+
+	static Release() {
+		if --this.users
+			return
+		this.keys.Disable()
+		this.Forget()
+	}
+
+	static IsFresh() => this.window && this.window = WinExist("A")
+
+	static Mark() {
+		this.window := WinExist("A")
+		if !this.hook {
+			this.hook := InputHook("V L0")
+			this.hook.KeyOpt("{All}", "+N")
+			this.hook.KeyOpt("{LShift}{RShift}{LCtrl}{RCtrl}", "-N")
+			this.hook.OnKeyDown := (hook, vk, *) => this.IsSelectingKey(vk) ? 0 : this.Forget()
+		}
+		this.hook.Start()
+	}
+
+	; End, Home and arrows (codes 0x23 - 0x28) select only together with Shift
+	static IsSelectingKey(vk) => vk >= 0x23 && vk <= 0x28 && GetKeyState("Shift")
+
+	static Forget() {
+		this.window := 0
+		if this.hook
+			this.hook.Stop()
+	}
 }
 
 ; The path comes from section [Paths] of the settings, or is the first existing default.
@@ -238,7 +294,7 @@ OpenSavedTabs() {
 	browser := SavedBrowser(App.settings)
 	command := BuildBrowserCommand(browser.exe, links)
 	if (command = "") {
-		TrayTip("No links are saved. Click ? next to `"Open tabs in Browser`".", App.name)
+		TrayTip("No links are saved. Click ⓘ next to `"Open tabs in Browser`".", App.name)
 		return
 	}
 	try
@@ -254,37 +310,14 @@ MaximizeBrowser(browser) {
 }
 
 ; Types brackets in pairs. Text selected with the keyboard just before is put inside them.
-class BracketWatcher {
-	static window := 0	; window with a fresh selection, 0 = none
-	static watcher := ""
-
-	static SelectionStarted() {
-		this.window := WinExist("A")
-		if !this.watcher {
-			this.watcher := InputHook("V L0")
-			this.watcher.KeyOpt("{All}", "+N")
-			this.watcher.KeyOpt("{LShift}{RShift}{LCtrl}{RCtrl}{Left}{Right}{vk25}{vk27}", "-N")	; arrows by name and by code
-			this.watcher.OnKeyDown := (*) => this.Forget()	; any other key: the selection is gone
-		}
-		this.watcher.Start()
-	}
-
-	static Forget() {
-		this.window := 0
-		if this.watcher
-			this.watcher.Stop()
-	}
-
-	static Type(opening) {
-		selected := this.window && this.window = WinExist("A") ? CopySelection() : ""
-		this.Forget()
-		SendText(StrReplace(WrapInBrackets(opening, selected), "`r"))
-		if (selected = "")
-			Send("{Left}")
-		ShowTip("Parenthesis watcher (" App.name ")")
-	}
+TypeBrackets(opening) {
+	selected := SelectionWatcher.IsFresh() ? CopySelection() : ""
+	SelectionWatcher.Forget()
+	SendText(StrReplace(WrapInBrackets(opening, selected), "`r"))
+	if (selected = "")
+		Send("{Left}")
+	ShowTip("Parenthesis watcher (" App.name ")")
 }
-
 ; Switches the keyboard and tells what happened: a message after a click, a notification at startup.
 SetKeyboard(language) {
 	result := SwitchKeyboard(language)
@@ -385,18 +418,30 @@ PaintSaveAsSteps(paint) {
 PaintCrop() => AutomatePaint((paint) => PaintClick(paint, "Button", "Przytnij", "Crop"))
 
 ; ================================================================ CAPITALIZATION SWITCHER
+; Changes the selected text, or the word before the cursor. The result can be changed again at once:
+; selected text stays selected, and after a word the cursor stays where it was.
 ChangeCase() {
+	static cycle := CaseCycle()
 	text := CopySelection()
-	if (text = "") {	; nothing selected: take the word at the caret
-		Send("^{Left}^+{Right}")
+	isWord := text = ""
+	if isWord {
+		Send("^+{Left}")
 		text := CopySelection()
 	}
-	if (text = "")
+	if !HasLetters(text) {
+		if (isWord && text != "")
+			Send("{Right}")	; undo the selection
 		return
-	SendText(StrReplace(NextCase(text), "`r"))
+	}
+	SelectionWatcher.Forget()
+	PasteText(cycle.Next(text, WinExist("A")))
+	if !isWord {
+		Send("+{Left " StrLen(StrReplace(text, "`r`n", "`n")) "}")
+		if SelectionWatcher.users
+			SelectionWatcher.Mark()
+	}
 	ShowTip("Capitalization switcher (" App.name ")")
 }
-
 ; ================================================================ FOOT SWITCH
 FootSwitchTaskbar() {
 	Send("#t")
@@ -476,74 +521,12 @@ ToggleTransparency() {
 }
 
 ; ================================================================ WORD
-; Makes a hotkey action from a function that needs Word: WithWord(F) calls F(word).
-WithWord(action) => () => RunInWord(action)
-
-RunInWord(action) {
-	try
-		action(ComObjActive("Word.Application"))
-	catch as e
-		ShowTip("Word: " e.Message, 3000)
-}
-
-WordToggleApplyStyles(word) {
-	if word.TaskPanes.Item(17).Visible	; wdTaskPaneApplyStyles
-		word.CommandBars.Item("Apply styles").Visible := false
-	else
-		word.TaskPanes.Item(17).Visible := true
-}
-
-WordDeleteLine(word) {
-	word.Selection.HomeKey(5)	; wdLine
-	word.Selection.EndKey(5, 1)	; wdLine, wdExtend
-	word.Selection.Delete(1, 1)	; wdCharacter
-}
-
-WordToggleHidden(word) {
-	font := word.Selection.Font
-	font.Hidden := font.Hidden = 0 ? -1 : 0
-}
-
-WordToggleShowHidden(word) {
-	view := word.ActiveWindow.View
-	show := view.ShowAll ? 0 : -1
-	for name in ["ShowAll", "ShowTabs", "ShowSpaces", "ShowParagraphs", "ShowHyphens", "ShowObjectAnchors", "ShowHiddenText"]
-		view.%name% := show
-}
-
-WordMoveUp(word) => WordMoveParagraph(word, "MoveUp")
-WordMoveDown(word) => WordMoveParagraph(word, "MoveDown")
-WordMoveParagraph(word, direction) {
-	word.Selection.Paragraphs.Item(1).Range.Select()
-	word.Selection.Cut()
-	word.Selection.%direction%(5, 1)	; wdLine
-	word.Selection.PasteAndFormat(16)	; wdFormatOriginalFormatting
-}
-
-WordInsertHyperlink(word) => word.Dialogs.Item(925).Show()	; wdDialogInsertHyperlink
-
-WordToggleStrikethrough(word) {
-	font := word.Selection.Font
-	font.StrikeThrough := font.StrikeThrough = 0 ? -1 : 0
-}
-
-WordShowPath(word) {
-	if word.Documents.Count
-		word.ActiveWindow.Caption := word.ActiveDocument.FullName
-}
-
 ; AutoHotkey v2 needs .Item(n) for the lists of Word.
 WordDocuments(word) {
 	documents := []
 	loop word.Documents.Count
 		documents.Push(word.Documents.Item(A_Index))
 	return documents
-}
-
-; The "Open" window appears even if the path cannot be shown.
-OpenAndShowPath() {
-	RunInWord(WordShowPath)
-	Send("^o")
 }
 
 class Autosave {

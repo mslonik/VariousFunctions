@@ -52,52 +52,84 @@ class TypingTests {
 		A_Clipboard := "clipboard before"
 	}
 	Teardown() {
-		BracketWatcher.Forget()
+		SelectionWatcher.Forget()
 		A_Clipboard := this.saved
 		this.gui.Destroy()
 	}
-	Test_change_case_of_word_at_caret() {
-		this.edit.Value := "łódź"
-		Send("{End}")
-		for expected in ["Łódź", "ŁÓDŹ", "łódź"] {
-			ChangeCase(), Sleep(200)
-			Assert.Equal(this.edit.Value, expected)
+	Test_change_case_of_word_before_cursor() {
+		this.edit.Value := "say łódź"
+		Send("^{End}")
+		for expected in ["say ŁÓDŹ", "say Łódź", "say łódź", "say ŁÓDŹ"] {
+			ChangeCase(), Sleep(100)
+			Assert.Equal(this.edit.Value, expected, "press " A_Index)
 		}
+		Assert.Equal(EditGetSelectedText(this.edit), "", "nothing stays selected")
 		Assert.Equal(A_Clipboard, "clipboard before", "clipboard")
 	}
 
-	Test_change_case_of_selected_lines() {
-		this.edit.Value := "one`r`ntwo"
-		Send("^a")
-		ChangeCase(), Sleep(200)
-		Assert.Equal(this.edit.Value, "One`nTwo")
+	Test_change_case_of_selected_text() {
+		this.edit.Value := "xx good`r`nmorning"
+		Send("^{End}+{Left 12}"), Sleep(100)
+		for expected in ["GOOD`r`nMORNING", "Good`r`nMorning", "good`r`nmorning"] {
+			ChangeCase(), Sleep(100)
+			Assert.Equal(EditGetSelectedText(this.edit), expected, "selected after press " A_Index)
+			Assert.Equal(this.edit.Value, "xx " StrReplace(expected, "`r"))
+		}
 	}
 
+	Test_change_case_with_nothing_to_change() {
+		this.edit.Value := "a 123"
+		Send("^{End}")
+		ChangeCase(), Send("x"), Sleep(100)
+		Assert.Equal(this.edit.Value, "a 123x")
+	}
+
+	; Tab changes case only right after selecting with Shift + arrows
+	Test_tab_key() {
+		tab := this.FeatureById("CaseTab")
+		tab.Enable()
+		try {
+			this.edit.Opt("+WantTab"), this.edit.Value := "say dog"
+			Send("^{End}")
+			this.Press("LControl", "LShift", "Left"), Sleep(100)
+			for expected in ["say DOG", "say Dog", "say dog"] {
+				this.Press("Tab"), Sleep(900)
+				Assert.Equal(this.edit.Value, expected, "press " A_Index)
+			}
+			this.Press("End"), Sleep(100), this.Press("Tab"), Sleep(300)
+			Assert.Equal(this.edit.Value, "say dog`t", "normal Tab")
+		} finally
+			tab.Disable()
+	}
+
+	FeatureById(id) {
+		for item in GetFeatures()
+			if (item.id = id)
+				return item
+	}
 	; The bracket actions are called directly, because other running programs can swallow simulated hotkeys.
 	Test_brackets_are_typed_in_pairs() {
-		BracketWatcher.Type("("), Send("x"), BracketWatcher.Type("["), Sleep(200)
+		TypeBrackets("("), Send("x"), TypeBrackets("["), Sleep(200)
 		Assert.Equal(this.edit.Value, "(x[])")
 		Assert.Equal(A_Clipboard, "clipboard before", "clipboard")
 	}
 
 	SelectLastWord() {
 		Send("{End}^+{Left}"), Sleep(100)
-		BracketWatcher.SelectionStarted()
+		SelectionWatcher.Mark()
 	}
 
 	Test_brackets_wrap_selected_text() {
 		this.edit.Value := "say word"
 		this.SelectLastWord()
-		BracketWatcher.Type("("), Sleep(200)
+		TypeBrackets("("), Sleep(200)
 		Assert.Equal(this.edit.Value, "say (word)")
 		Assert.Equal(A_Clipboard, "clipboard before", "clipboard")
 	}
 
 	; Whole path from the key to the text. Keys sent this way look physical to AutoHotkey.
 	Test_brackets_wrap_selected_text_with_real_hotkeys() {
-		for item in GetFeatures()
-			if (item.id = "Brackets")
-				brackets := item
+		brackets := this.FeatureById("Brackets")
 		brackets.Enable()
 		try {
 			for arrow, expected in Map("Left", "say (word)", "Right", "(say )word") {
@@ -128,8 +160,8 @@ class TypingTests {
 		this.edit.Value := "word"
 		this.SelectLastWord()
 		Send("{End}"), Sleep(100)
-		Assert.Equal(BracketWatcher.window, 0, "any other key ends the selection")
-		BracketWatcher.Type("("), Sleep(200)
+		Assert.Equal(SelectionWatcher.window, 0, "any other key ends the selection")
+		TypeBrackets("("), Sleep(200)
 		Assert.Equal(this.edit.Value, "word()")
 	}
 }
@@ -226,53 +258,9 @@ class WordTests {
 			WordTests.word := ComObject("Word.Application")
 		this.word := WordTests.word
 		this.doc := this.word.Documents.Add()
-		this.doc.Content.Text := "First line`rSecond line`rThird line"
-		this.word.Selection.HomeKey(6)	; start of the document
-		this.saved := ClipboardAll()
 	}
 	Teardown() {
-		A_Clipboard := this.saved
 		try this.doc.Close(0)
-	}
-	Text() => RTrim(this.doc.Content.Text, "`r")
-
-	Test_delete_line() {
-		WordDeleteLine(this.word)
-		Assert.False(InStr(this.Text(), "First"))
-		Assert.True(InStr(this.Text(), "Second line"))
-	}
-	Test_move_line_down_and_up() {
-		WordMoveDown(this.word)
-		Assert.Equal(this.Text(), "Second line`rFirst line`rThird line")
-		this.word.Selection.MoveUp(5, 1)
-		WordMoveUp(this.word)
-		Assert.Equal(this.Text(), "First line`rSecond line`rThird line")
-	}
-	Test_hide_text_toggles() {
-		this.word.Selection.EndKey(5, 1)
-		WordToggleHidden(this.word)
-		Assert.Equal(this.word.Selection.Font.Hidden, -1)
-		WordToggleHidden(this.word)
-		Assert.Equal(this.word.Selection.Font.Hidden, 0)
-	}
-	Test_strikethrough_toggles() {
-		this.word.Selection.EndKey(5, 1)
-		WordToggleStrikethrough(this.word)
-		Assert.Equal(this.word.Selection.Font.StrikeThrough, -1)
-		WordToggleStrikethrough(this.word)
-		Assert.Equal(this.word.Selection.Font.StrikeThrough, 0)
-	}
-	Test_show_hidden_toggles() {
-		view := this.word.ActiveWindow.View
-		before := view.ShowAll
-		WordToggleShowHidden(this.word)
-		Assert.False(view.ShowAll = before)
-		WordToggleShowHidden(this.word)
-		Assert.Equal(view.ShowAll, before)
-	}
-	Test_path_on_title_bar() {
-		WordShowPath(this.word)
-		Assert.Equal(this.word.ActiveWindow.Caption, this.doc.FullName)
 	}
 	Test_backup_skips_unsaved_document() => Assert.Equal(WordAutosave().BackupAll(WordDocuments(this.word), WORK_DIR), 0)
 	Test_backup_of_saved_document() {

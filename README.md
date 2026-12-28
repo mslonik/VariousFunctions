@@ -25,12 +25,12 @@ ___
 	Switch tabs in Google Chrome Browser, by pressing {Xbutton1} and {Xbutton2}
 
 ### Open tabs in Chrome 
-	Click „?” symbol and type up to 10 links in edit controls to open in Chrome, Edge or Firefox. 
+	Click "ⓘ" symbol and type up to 10 links in edit controls to open in Chrome, Edge or Firefox. 
 	You can edit them at any time from here.
 
 ### Parenthesis watcher
 	After pressing { [ ( or " the closing sign } ] ) or " also appears and the caret stays between them.
-	To put existing text in brackets, select it with {Shift} + {←} or {→} (also with {Ctrl}) and press the opening sign.
+	To put existing text in brackets, select it with {Shift} + arrows (also with {Ctrl}, {Home}, {End}) and press the opening sign.
 
 ### US Keyboard Switcher
 	Change keyboard settings (from Polish keyboard to English keyboard).
@@ -47,19 +47,17 @@ ___
 	then you can move between windows by using ← → ↑ ↓. 
 
 ### Capitalization Switcher
-	Input: one or more words (eg. Dog/Dog is jumping)
-	{Shift}+{F3} or {CAPSLOCK} and selected sentence/word or a caret in the middle of a word
-	Output: Alters the first or all letters
-		EXAMPLES:
-			Dog is jumping -> DOG IS JUMPING
-			Dog -> DOG
-			DOG IS JUMPING -> dog is jumping
-			DOG -> dog
-			dog is jumping -> Dog is jumping
-			dog -> Dog
-			Shifts caret to the end.
-	It works everywhere exept Word, because in Word Application this function already exists.
+	Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.
+	Keys: {CAPSLOCK}, {Shift} + {F3} or {Tab}. Each key has its own checkbox.
+	{Tab} works only right after selecting text with {Shift} + arrows (also with {Ctrl}, {Home}, {End}). Otherwise it is a normal {Tab}.
 
+		1st press: Good morning -> GOOD MORNING
+		2nd press: GOOD MORNING -> Good Morning
+		3rd press: Good Morning -> good morning
+		Next press: from the beginning. A press that would change nothing is skipped.
+
+	The text stays selected, so you can press the key again.
+	It does not work in Word, because Word already has its own {Shift} + {F3}.
 ### Foot switch 
 	- F13 - Switch windows in the system tray, by pressing {F13}.
 	- F14 - Immediately reset the hotstring recognizer, by pressing {F14}.
@@ -81,21 +79,8 @@ ___
 	- Mouse - Toggle window tranparency, by moving mouse wheel and pressing {Ctrl}+{Shift}.
 	- Key - Toggle window transparency by pressing {Ctr} + {Windows} + {F9}.
 
-### Functions in Microsoft Word 
-|Function name       |                           Description                    |     Shortcut                  |
-|:---        |                            :---                       |      :---:          |
-|Align Left   |Align your content with the left margin |{Ctrl} + {Shift} + l  |
-|Apply Styles |Open and close the Apply Styles window| {Ctrl} + {shift} + s |
-|Autosave     |The function starts autosave of word documents, every 10 min, if the file size has changed. The copy is saved in `C:\temp1\KopiaZapasowaPlikowWord` (see Settings to change it)| -|
-|Delete Line  |Delete whole text line              |{Ctrl} + l |
-|Show         |Enables and disables hidden text and non-printing characters|{Ctrl} + *|
-|Hide         | Hide or unhide selected text |{Shift} + {Ctrl} + h|
-|Hyperlink    |Add hyperlink in selected text|{Ctrl} + k |
-|Open and Show Path |Open "Open" window and show the path of a document on the top bar of the document | {Ctrl} + o and {Esc} |
-|Strikethrough Text |Stike selected text through | {Ctrl} + {Shift} + x |
-|Table | Hotstring: After typing "tabela`t" , you receive three lines, click {Enter} - table | - |
-|Line up and down | Move the current paragraph up or down by one line | {Alt} + {↑} / {↓} |
- 
+### Functions in Microsoft Word
+- Autosave - Every 10 minutes saves the open Word documents and copies the changed ones to `C:\temp1\KopiaZapasowaPlikowWord` (see Settings to change it).
 ### Run...
 |Application                                     | Shortcut                                |
 | :---                                           | :---                                   |
@@ -141,7 +126,7 @@ Add({id: "PasteDate", group: "General", label: "Paste date", iniKey: "Paste date
 	hotkeys: [["^#d", () => SendText(FormatTime(, "yyyy-MM-dd"))]]})
 ```
 
-The checkbox, the "?" button, saving the choice and switching the hotkey on and off then work by themselves. All possible fields are described at the top of the file.
+The checkbox, the ⓘ button, saving the choice and switching the hotkey on and off then work by themselves. All possible fields are described at the top of the file.
 
 ### Running the tests
 ```

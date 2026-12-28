@@ -245,7 +245,7 @@ class FeatureTableTests {
 		manager := FeatureManager(Settings(A_Temp "\not_used.ini"))
 		for item in GetFeatures()
 			manager.Add(item)
-		Assert.True(manager.features.Length >= 37, "a function is missing")
+		Assert.True(manager.features.Length >= 28, "a function is missing")
 	}
 
 	Test_every_group_exists() {
@@ -284,9 +284,7 @@ class FeatureTableTests {
 		for key in ["Always on top", "AutomatePaint", "Browser Win Switcher", "Browser", "Parenthesis"
 			, "Set English Keyboard", "AltGr", "Volume Up & Down", "Window Switcher", "Capitalize Capslock"
 			, "Capitalize Shift", "F13", "F14", "F15", "ENtoPL", "PLtoEN", "Suspend", "Reboot", "Shutdown"
-			, "Transparency", "Align Left", "Apply Styles", "Autosave", "Delete Line", "Hidetext", "Showtext"
-			, "Hyperlink", "Open and Show Path", "Strikethrough Text", "Table", "KeePass", "Microsoft Word"
-			, "Paint", "Total Commander", "Print Screen", "LineUp"]
+			, "Transparency", "Autosave", "KeePass", "Microsoft Word", "Paint", "Total Commander", "Print Screen"]
 			Assert.True(keys.Has(key), "missing: " key)
 	}
 }
@@ -331,20 +329,35 @@ class LayoutTests {
 
 ; ---------------------------------------------------------------- change case
 class CaseTests {
-	Check(pairs*) {
-		for pair in pairs
-			Assert.Equal(NextCase(pair[1]), pair[2], pair[1])
+	; Presses the key several times on the same text and checks the result of every press.
+	Check(text, expected*) {
+		cycle := CaseCycle()
+		for result in expected {
+			text := cycle.Next(text)
+			Assert.Equal(text, result, "press " A_Index)
+		}
 	}
-	Test_cycle_word() => this.Check(["dog", "Dog"], ["Dog", "DOG"], ["DOG", "dog"])
-	Test_cycle_sentence() => this.Check(["dog is jumping", "Dog is jumping"], ["Dog is jumping", "DOG IS JUMPING"], ["DOG IS JUMPING", "dog is jumping"])
-	; v1 ignored Polish letters
-	Test_polish_letters() => this.Check(["łódź", "Łódź"], ["Łódź", "ŁÓDŹ"], ["ŁÓDŹ", "łódź"], ["ąę", "Ąę"], ["Ąę", "ĄĘ"])
-	Test_each_sentence_and_line_is_capitalized() => this.Check(["one. two`r`n`r`nthree", "One. Two`r`n`r`nThree"])
-	Test_mixed_case_becomes_upper() => this.Check(["dOG", "DOG"], ["iPhone", "IPHONE"])
-	Test_text_without_letters_is_unchanged() => this.Check(["123 - ?", "123 - ?"], ["", ""])
-	Test_cycle_never_gets_stuck() => this.Check(["(dog)", "(DOG)"])
-}
+	Test_word() => this.Check("Dog", "DOG", "Dog", "dog", "DOG")
+	Test_sentence() => this.Check("good morning", "GOOD MORNING", "Good Morning", "good morning", "GOOD MORNING")
+	Test_mixed_letters() => this.Check("gOOd mORNing", "GOOD MORNING", "Good Morning", "good morning")
+	Test_polish_letters() => this.Check("łódź żółw", "ŁÓDŹ ŻÓŁW", "Łódź Żółw", "łódź żółw")
+	Test_press_without_effect_is_skipped() => this.Check("DOG", "Dog", "dog", "DOG")
+	Test_one_letter() => this.Check("a", "A", "a", "A")
+	Test_many_lines() => this.Check("one two`r`nthree", "ONE TWO`r`nTHREE", "One Two`r`nThree", "one two`r`nthree")
+	Test_beginning_of_word() => this.Check("don't (dog) biało-czerwony 3rd", "DON'T (DOG) BIAŁO-CZERWONY 3RD", "Don't (Dog) Biało-Czerwony 3rd")
+	Test_text_without_letters_is_unchanged() => this.Check("123 - ?", "123 - ?", "123 - ?")
 
+	Test_other_text_starts_from_capitals() {
+		cycle := CaseCycle()
+		cycle.Next("Dog"), cycle.Next("DOG")
+		Assert.Equal(cycle.Next("Cat"), "CAT")
+	}
+	Test_other_window_starts_from_capitals() {
+		cycle := CaseCycle()
+		cycle.Next("Dog", 1), cycle.Next("DOG", 1)
+		Assert.Equal(cycle.Next("Dog", 2), "DOG")
+	}
+}
 ; ---------------------------------------------------------------- brackets
 class BracketTests {
 	Test_pairs() {
