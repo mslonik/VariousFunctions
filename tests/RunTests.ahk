@@ -275,6 +275,16 @@ class FeatureTableTests {
 		Assert.Equal(labels, "Suspend (Ctrl + Shift + F1)|Reboot (Ctrl + Shift + F2)|Shutdown (Ctrl + Shift + F3)|")
 	}
 
+	; All shortcuts of this group use the same keys
+	Test_window_modifiers_use_ctrl_and_win() {
+		for item in GetFeatures()
+			if (item.group = "Window modifiers" && item.id != "WindowSwitcher") {
+				for pair in item.hotkeys
+					Assert.Equal(SubStr(pair[1], 1, 2), "^#", item.id)
+				Assert.True(InStr(item.help, "Ctrl + Win"), item.id)
+			}
+	}
+
 	Test_the_key_is_called_Win() {
 		for item in GetFeatures()
 			Assert.False(InStr(item.help, "Windows", true), item.id)

@@ -33,7 +33,7 @@ Switch tabs in the browser (and in Total Commander), by pressing Xbutton1 and Xb
 Opens up to 10 saved links in Chrome, Edge or Firefox, when this function is switched on and at every start of the program. Click ⓘ to choose the browser and type the links.
 
 #### Parenthesis watcher
-After pressing { \[ ( " or ' the closing sign } ] ) " or ' also appears and the caret stays between them.
+After pressing { \[ ( " or ' the closing sign } ] ) " or ' also appears and the caret stays between them. Right after a letter ' stays single, as in don't.
 
 To put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.
 
@@ -152,7 +152,7 @@ Switches between windows by pressing Left Win key and Left Alt key, then you can
 Toggle window parameter always on top, by pressing Ctrl + Win + F8.
 
 #### Transparency switcher: mouse
-Change transparency of the window under the mouse cursor in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.
+Change transparency of the window under the mouse cursor in steps of 10 %, by moving the mouse wheel and holding Ctrl + Win.
 
 #### Transparency switcher: keys
 Toggle half transparency of the window, by pressing Ctrl + Win + F9.

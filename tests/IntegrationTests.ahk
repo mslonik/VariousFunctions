@@ -217,6 +217,27 @@ class TypingTests {
 			brackets.Disable()
 	}
 
+	; An apostrophe right after a letter is a single sign, elsewhere a pair
+	Test_apostrophe() {
+		brackets := this.FeatureById("Brackets")
+		brackets.Enable()
+		try {
+			for example in [{keys: ["d", "o", "n", "'", "t"], text: "don't"}, {keys: ["'", "a"], text: "'a'"}, {keys: ["a", "Space", "'"], text: "a ''"}
+				, {keys: ["a", "Left", "'"], text: "''a"}, {keys: ["7", "'"], text: "7''"}] {
+				this.edit.Value := "", SelectionWatcher.Forget(), LastTyped.Forget()
+				for key in example.keys
+					this.Press(key), Sleep(60)
+				Sleep(200)
+				Assert.Equal(this.edit.Value, example.text)
+			}
+			; selected text is always wrapped
+			this.edit.Value := "say word", Send("^{End}")
+			this.Press("LControl", "LShift", "Left"), Sleep(100), this.Press("'"), Sleep(400)
+			Assert.Equal(this.edit.Value, "say 'word'")
+		} finally
+			brackets.Disable()
+	}
+
 	; Holds down all keys in order, then releases them in reverse order.
 	Press(keys*) {
 		for key in keys
@@ -277,7 +298,17 @@ class TransparencyWindowTests {
 			target.Show("x100 y100 w200 h150"), active.Show("x500 y100 w200 h150"), WinWaitActive(active, , 3)
 			WinGetPos(&x, &y, &w, &h, target)
 			MouseMove(x + w // 2, y + h // 2, 0), Sleep(50)
-			StepTransparency(-10), StepTransparency(-10)
+			for item in GetFeatures()
+				if (item.id = "TransparencyMouse")
+					wheel := item
+			wheel.Enable()
+			PressKey(key, flags) => DllCall("keybd_event", "UChar", GetKeyVK(key), "UChar", GetKeySC(key) & 0xFF, "UInt", flags | (GetKeySC(key) & 0x100 ? 1 : 0), "Ptr", 0)
+			PressKey("LControl", 0), PressKey("LWin", 0), Sleep(50)
+			loop 2
+				DllCall("mouse_event", "UInt", 0x800, "UInt", 0, "UInt", 0, "Int", -120, "Ptr", 0), Sleep(150)
+			PressKey("LWin", 2), PressKey("LControl", 2), Sleep(200)
+			wheel.Disable()
+			Assert.True(WinActive(active), "the Start menu must not open")
 			Assert.Equal(WinGetTransparent(target), 204, "under the cursor")
 			Assert.Equal(WinGetTransparent(active), "", "active window")
 		} finally

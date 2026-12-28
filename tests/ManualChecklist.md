@@ -13,7 +13,8 @@ Save your work before testing Suspend, Reboot and Shutdown.
 - [ ] Mouse wheel over the taskbar changes the volume.
 - [ ] AltGr opens the context menu.
 - [ ] US keyboard: on = English, off = Polish.
-- [ ] Always on top and both Transparency functions, on two different windows.
+- [ ] Always on top and both Transparency functions, on two different windows. Mouse: hold Ctrl + Win and turn the wheel over a window.
+- [ ] Parenthesis watcher on: `don't` has one apostrophe, `'` after a space gives a pair.
 - [ ] Paint: F2 - F6 and `?`.
 - [ ] Autosave: a copy appears in the backup folder.
 - [ ] Translation in both directions.

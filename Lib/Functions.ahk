@@ -47,9 +47,9 @@ GetFeatures() {
 		help: "Opens up to 10 saved links in Chrome, Edge or Firefox, when this function is switched on and at every start of the program. Click ⓘ to choose the browser and type the links.",
 		configure: ShowOpenTabsWindow, onEnable: OpenSavedTabs})
 	Add({id: "Brackets", group: "General", label: "Parenthesis watcher", iniKey: "Parenthesis",
-		help: 'After pressing { [ ( " or `' the closing sign } ] ) " or `' also appears and the caret stays between them.`n`nTo put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.',
+		help: 'After pressing { [ ( " or `' the closing sign } ] ) " or `' also appears and the caret stays between them. Right after a letter `' stays single, as in don`'t.`n`nTo put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.',
 		hotkeys: [["(", () => TypeBrackets("(")], ["[", () => TypeBrackets("[")], ["{", () => TypeBrackets("{")], ['"', () => TypeBrackets('"')], ["'", () => TypeBrackets("'")]],
-		onEnable: () => SelectionWatcher.Use(), onDisable: () => SelectionWatcher.Release()})
+		onEnable: () => (SelectionWatcher.Use(), LastTyped.Start()), onDisable: () => (LastTyped.Stop(), SelectionWatcher.Release())})
 	Add({id: "Keyboard", group: "General", label: "US keyboard", iniKey: "Set English Keyboard",
 		help: "On: English (US) keyboard. Off: Polish programmer keyboard (AltGr + key to get diacritic).`n`nA message shows which keyboard was active before and which one is active now.",
 		onEnable: () => SetKeyboard(0x0409), onDisable: () => SetKeyboard(0x0415)})
@@ -134,8 +134,8 @@ GetFeatures() {
 		help: "Toggle window parameter always on top, by pressing Ctrl + Win + F8.",
 		hotkeys: [["^#F8", ToggleAlwaysOnTop]]})
 	Add({id: "TransparencyMouse", group: "Window modifiers", label: "Transparency switcher: mouse", iniKey: "Transparency Mouse",
-		help: "Change transparency of the window under the mouse cursor in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.",
-		hotkeys: [["^+WheelDown", () => StepTransparency(-10)], ["^+WheelUp", () => StepTransparency(10)]]})
+		help: "Change transparency of the window under the mouse cursor in steps of 10 %, by moving the mouse wheel and holding Ctrl + Win.",
+		hotkeys: [["^#WheelDown", () => StepTransparency(-10)], ["^#WheelUp", () => StepTransparency(10)]]})
 	Add({id: "TransparencyKeys", group: "Window modifiers", label: "Transparency switcher: keys", iniKey: "Transparency",
 		help: "Toggle half transparency of the window, by pressing Ctrl + Win + F9.",
 		hotkeys: [["^#F9", ToggleTransparency]]})
@@ -221,7 +221,7 @@ class SelectionWatcher {
 		if this.users++
 			return
 		if !this.keys {
-			hotkeys := [["~LButton", () => this.Forget()]]
+			hotkeys := [["~LButton", () => (this.Forget(), LastTyped.Forget())]]
 			for modifiers in ["~+", "~^+"]
 				for key in ["Left", "Right", "Up", "Down", "Home", "End"]
 					hotkeys.Push([modifiers key, () => this.Mark()])
@@ -311,10 +311,43 @@ MaximizeBrowser(browser) {
 		WinMaximize(window)
 }
 
+; Knows the last typed character, only this one. Any key that is not a character (arrow, Backspace, Ctrl + C ...),
+; a click or another window clears it, because then the character before the cursor is unknown.
+class LastTyped {
+	static character := ""
+	static window := 0
+	static hook := ""
+
+	static Start() {
+		if !this.hook {
+			this.hook := InputHook("V L0")
+			this.hook.KeyOpt("{All}", "+N")
+			this.hook.KeyOpt("{LShift}{RShift}{LCtrl}{RCtrl}{LAlt}{RAlt}{CapsLock}", "-N")	; needed to type a character
+			this.hook.OnKeyDown := (*) => this.Forget()	; runs before OnChar
+			this.hook.OnChar := (hook, character) => (this.character := character, this.window := WinExist("A"))
+		}
+		this.Forget()
+		this.hook.Start()
+	}
+
+	static Stop() {
+		this.hook.Stop()
+		this.Forget()
+	}
+
+	static Forget() => this.character := ""
+
+	static IsLetter() => this.character != "" && IsLetter(SubStr(this.character, -1)) && this.window = WinExist("A")
+}
+
 ; Types brackets in pairs. Text selected with the keyboard just before is put inside them.
 TypeBrackets(opening) {
 	selected := SelectionWatcher.IsFresh() ? CopySelection() : ""
 	SelectionWatcher.Forget()
+	if (opening = "'" && selected = "" && LastTyped.IsLetter()) {	; don't
+		SendText("'")
+		return
+	}
 	SendText(StrReplace(WrapInBrackets(opening, selected), "`r"))
 	if (selected = "")
 		Send("{Left}")
