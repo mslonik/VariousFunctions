@@ -1832,9 +1832,21 @@ F_CB28_HyperLink()
 		}
 }
 
-F_hiper()
+F_hiper() ; Microsoft Word: open hyperlink window
 {
-	Send, {LAlt Down}{Ctrl Down}h{Ctrl Up}{LAlt Up}
+    try {
+        ; Create a COM object for Word
+        oWord := ComObjActive("Word.Application")
+        if !IsObject(oWord) {
+            throw Exception("Failed to create COM object for Word")
+        }
+        ; Display the Insert Hyperlink dialog using Dialogs collection
+        oWord.Dialogs(925).Show ; WdWordDialog → WdDialogInsertHyperlink (925)
+    } catch e {
+        ; Display an error message if something goes wrong
+        MsgBox, 16, Error, Error: %e%
+    }
+	oWord := ""
 }
 
 ;OPEN AND SHOW PATH (29)
@@ -1870,13 +1882,26 @@ F_CB29_OpenAndShowPath()
 
 FullPath(AdditionalText := "") ; display full path to a file in window title bar 
 ;~ by Jakub Masiak
+; 2025-01-31 by Microsoft Copilot and Maciej Słojewski
 {
-	global oWord
-    ; Base(AdditionalText)
-	oWord := ComObjActive("Word.Application")
-    oWord.ActiveWindow.Caption := oWord.ActiveDocument.FullName
+    global oWord
+    ; Check if Microsoft Word is active and there is an active document
+    try {
+        oWord := ComObjActive("Word.Application")
+        if (oWord.Documents.Count > 0) {
+            ; Display the full path to the currently opened file
+            oWord.ActiveWindow.Caption := oWord.ActiveDocument.FullName
+        } else {
+            ; No active document open, exit the function
+			Send, ^{o down}{o up}
+            return
+        }
+    } catch {
+        ; Microsoft Word is not active, exit the function
+        return
+    }
     oWord := ""
-	Send, ^{o down}{o up}
+    Send, ^{o down}{o up}
 }
 
 ;STRIKETHROUGH TEXT (30)
