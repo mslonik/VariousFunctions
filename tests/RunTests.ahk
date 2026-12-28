@@ -13,7 +13,7 @@
 
 ExitApp(TestRunner.Run(
 	SettingsTests, FeatureTests, FeatureManagerTests, FeatureTableTests, LayoutTests
-	, CaseTests, BracketTests, TranslationTests, BrowserTests, TransparencyTests, AutosaveTests, PathTests))
+	, CaseTests, BracketTests, TranslationTests, BrowserTests, KeyboardTests, TransparencyTests, AutosaveTests, PathTests))
 
 ; ---------------------------------------------------------------- helpers
 class TempDir {
@@ -114,6 +114,15 @@ class FeatureTests {
 		Assert.Equal(this.count, 2, "enabled again")
 	}
 
+	; Without the keyboard hook a function could trigger itself or another function,
+	; and the parenthesis watcher lost the selection (it saw the key before the hotkey ran).
+	Test_keys_sent_by_the_program_do_not_trigger_hotkeys() {
+		item := this.Make({hotkeys: [["F24", this.Counter()]]})
+		item.Enable()
+		SendEvent("{F24}"), Sleep(100)
+		Assert.Equal(this.count, 0)
+	}
+
 	; v1: CapsLock, Shift+F3, Align Left, Delete Line and Hide text could not be switched off
 	Test_hotkey_with_context_can_be_switched_off() {
 		item := this.Make({hotkeys: [["F24", this.Counter()]], context: () => HotIfWinNotActive("no such window")})
@@ -191,6 +200,17 @@ class FeatureManagerTests {
 		this.manager.StartEnabled()
 		Assert.Equal(this.log, "")
 		Assert.False(FileExist(this.settings.path), "start must not rewrite settings")
+	}
+
+	; Lets a function be quiet at startup and show messages only after a click
+	Test_functions_know_that_the_program_is_starting() {
+		seen := []
+		this.manager.Add(this.Make("A", "Key A", {onEnable: () => seen.Push(this.manager.isStarting)}))
+		this.settings.SetFlag("Key A", true)
+		this.manager.StartEnabled()
+		this.manager.SetEnabled("A", false), this.manager.SetEnabled("A", true)
+		Assert.True(seen[1])
+		Assert.False(seen[2])
 	}
 
 	Test_one_broken_feature_does_not_stop_the_others() {
@@ -376,9 +396,46 @@ class TranslationTests {
 
 ; ---------------------------------------------------------------- open tabs
 class BrowserTests {
+	Setup() {
+		this.dir := TempDir()
+		this.settings := Settings(this.dir.path "\test.ini")
+	}
+	Teardown() => this.dir.Remove()
+
+	Test_chrome_is_the_default() => Assert.Equal(SavedBrowser(this.settings).exe, "chrome.exe")
+	Test_every_browser_can_be_saved_and_read_back() {
+		for browser in GetBrowsers() {
+			SaveBrowser(this.settings, browser.name)
+			Assert.Equal(SavedBrowser(this.settings).name, browser.name)
+		}
+	}
+	Test_firefox_is_available() {
+		SaveBrowser(this.settings, "Firefox")
+		Assert.Equal(SavedBrowser(this.settings).exe, "firefox.exe")
+		Assert.Equal(this.settings.GetText("ChooseBrowser", "Chrome"), "0", "other browsers are cleared")
+	}
+	Test_older_settings_keep_working() {
+		this.settings.SetText("ChooseBrowser", "Chrome", 0), this.settings.SetText("ChooseBrowser", "Edge", 1)
+		Assert.Equal(SavedBrowser(this.settings).exe, "msedge.exe")
+	}
 	Test_empty_links_are_skipped() => Assert.Equal(BuildBrowserCommand("chrome.exe", ["https://a.pl", "", "  ", "b.pl"]), 'chrome.exe "https://a.pl" "b.pl"')
 	Test_v1_error_values_are_skipped() => Assert.Equal(BuildBrowserCommand("chrome.exe", ["ERROR", "ERROR"]), "")
 	Test_no_links_no_command() => Assert.Equal(BuildBrowserCommand("chrome.exe", []), "")
+}
+
+; ---------------------------------------------------------------- keyboard
+class KeyboardTests {
+	Test_message_shows_before_and_now() {
+		text := KeyboardMessage("Polish", "English", "English")
+		Assert.True(InStr(text, "before: Polish") && InStr(text, "now: English"), text)
+		Assert.False(InStr(text, "not"), text)
+	}
+	Test_message_reports_failure() => Assert.True(InStr(KeyboardMessage("Polish", "Polish", "English"), "could not be changed to English"))
+	Test_message_when_nothing_had_to_change() => Assert.True(InStr(KeyboardMessage("English", "English", "English"), "already active"))
+	Test_keyboard_names() {
+		Assert.True(InStr(KeyboardName(0x04090409), "English"))
+		Assert.True(InStr(KeyboardName(0x04150415), "Polish"))
+	}
 }
 
 ; ---------------------------------------------------------------- transparency

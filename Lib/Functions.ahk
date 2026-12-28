@@ -56,8 +56,8 @@ GetFeatures() {
 			["~LButton", () => BracketWatcher.Forget()]],
 		onDisable: () => BracketWatcher.Forget()})
 	Add({id: "Keyboard", group: "General", label: "US keyboard", iniKey: "Set English Keyboard",
-		help: "On: English (US) keyboard. Off: Polish keyboard.",
-		onEnable: () => SetDefaultKeyboard(0x0409, "English (US)"), onDisable: () => SetDefaultKeyboard(0x0415, "Polish")})
+		help: "On: English (US) keyboard. Off: Polish keyboard.`n`nA message shows which keyboard was active before and which one is active now.",
+		onEnable: () => SetKeyboard(0x0409), onDisable: () => SetKeyboard(0x0415)})
 	Add({id: "RightClick", group: "General", label: "Right-click context menu", iniKey: "AltGr",
 		help: "Redirects AltGr -> context menu`n(only in English keyboard layout).",
 		hotkeys: [["RAlt", () => Send("{AppsKey}")]]})
@@ -235,8 +235,8 @@ OpenSavedTabs() {
 	links := []
 	loop 10
 		links.Push(App.settings.GetText("OpenTabs", "Tab" A_Index))
-	exe := App.settings.GetText("ChooseBrowser", "Edge") = "1" ? "msedge.exe" : "chrome.exe"
-	command := BuildBrowserCommand(exe, links)
+	browser := SavedBrowser(App.settings)
+	command := BuildBrowserCommand(browser.exe, links)
 	if (command = "") {
 		TrayTip("No links are saved. Click ? next to `"Open tabs in Browser`".", App.name)
 		return
@@ -244,12 +244,12 @@ OpenSavedTabs() {
 	try
 		Run(command)
 	catch
-		throw Error(exe " wasn't found.")
-	SetTimer(() => MaximizeBrowser(exe), -1)	; do not hold up the start of the program
+		throw Error(browser.exe " wasn't found.")
+	SetTimer(() => MaximizeBrowser(browser), -1)	; do not hold up the start of the program
 }
 
-MaximizeBrowser(exe) {
-	if (window := WinWait("ahk_class Chrome_WidgetWin_1 ahk_exe " exe, , 10))
+MaximizeBrowser(browser) {
+	if (window := WinWait("ahk_class " browser.window " ahk_exe " browser.exe, , 10))
 		WinMaximize(window)
 }
 
@@ -263,7 +263,7 @@ class BracketWatcher {
 		if !this.watcher {
 			this.watcher := InputHook("V L0")
 			this.watcher.KeyOpt("{All}", "+N")
-			this.watcher.KeyOpt("{LShift}{RShift}{LCtrl}{RCtrl}{Left}{Right}", "-N")
+			this.watcher.KeyOpt("{LShift}{RShift}{LCtrl}{RCtrl}{Left}{Right}{vk25}{vk27}", "-N")	; arrows by name and by code
 			this.watcher.OnKeyDown := (*) => this.Forget()	; any other key: the selection is gone
 		}
 		this.watcher.Start()
@@ -285,16 +285,42 @@ class BracketWatcher {
 	}
 }
 
-SetDefaultKeyboard(language, name) {
+; Switches the keyboard and tells what happened: a message after a click, a notification at startup.
+SetKeyboard(language) {
+	result := SwitchKeyboard(language)
+	text := KeyboardMessage(KeyboardName(result.before), KeyboardName(result.after), KeyboardName(language))
+	if App.manager.isStarting
+		TrayTip(text, App.name, "Iconi")
+	else
+		SetTimer(() => MsgBox(text, App.name, "Iconi 0x1000"), -1)	; later, so the choice is saved first
+}
+
+; Returns {before, after}: the keyboard of the active window.
+SwitchKeyboard(language) {
+	before := ActiveKeyboard()
 	layout := DllCall("LoadKeyboardLayout", "Str", Format("{:08x}", language), "UInt", 0, "Ptr")
 	if !layout
-		throw OSError("Cannot load the keyboard layout: " name)
+		throw OSError("Cannot load the keyboard: " KeyboardName(language))
 	value := Buffer(A_PtrSize)
 	NumPut("Ptr", layout, value)
 	DllCall("SystemParametersInfo", "UInt", 0x5A, "UInt", 0, "Ptr", value, "UInt", 2)	; SPI_SETDEFAULTINPUTLANG
 	for window in WinGetList()
 		try PostMessage(0x50, 0, layout, , window)	; WM_INPUTLANGCHANGEREQUEST
-	TrayTip("Keyboard: " name, App.name, "Iconi")
+	; Windows of this program ignore that message. It matters, because the one with the checkbox is in front,
+	; and Windows gives its keyboard to every window activated later.
+	DllCall("ActivateKeyboardLayout", "Ptr", layout, "UInt", 0)
+	loop 20 {	; other programs need a moment
+		after := ActiveKeyboard()
+		if ((after & 0xFFFF) = language)
+			break
+		Sleep(50)
+	}
+	return {before: before, after: after}
+}
+
+ActiveKeyboard() {
+	threadId := DllCall("GetWindowThreadProcessId", "Ptr", WinExist("A"), "Ptr", 0, "UInt")
+	return DllCall("GetKeyboardLayout", "UInt", threadId, "Ptr")
 }
 
 SwitchWindow() {

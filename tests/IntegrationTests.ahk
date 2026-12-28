@@ -15,7 +15,7 @@
 global WORK_DIR := A_Temp "\VariousFunctionsIntegration_" ProcessExist()
 App.settings := Settings(WORK_DIR "\test.ini")
 testGroups := []
-for testGroup in [WindowTests, TypingTests, TransparencyWindowTests, PaintTests, WordTests, TranslateTests]
+for testGroup in [WindowTests, TypingTests, KeyboardTests, TransparencyWindowTests, PaintTests, WordTests, TranslateTests]
 	if (!A_Args.Length || IsRequested(testGroup.Prototype.__Class))
 		testGroups.Push(testGroup)
 failed := TestRunner.Run(testGroups*)
@@ -93,6 +93,37 @@ class TypingTests {
 		Assert.Equal(A_Clipboard, "clipboard before", "clipboard")
 	}
 
+	; Whole path from the key to the text. Keys sent this way look physical to AutoHotkey.
+	Test_brackets_wrap_selected_text_with_real_hotkeys() {
+		for item in GetFeatures()
+			if (item.id = "Brackets")
+				brackets := item
+		brackets.Enable()
+		try {
+			for arrow, expected in Map("Left", "say (word)", "Right", "(say )word") {
+				this.edit.Value := "say word"
+				Send(arrow = "Left" ? "^{End}" : "^{Home}")
+				this.Press("LControl", "LShift", arrow), Sleep(100)
+				this.Press("LShift", "9"), Sleep(500)
+				Assert.Equal(this.edit.Value, expected)
+			}
+		} finally
+			brackets.Disable()
+	}
+
+	; Holds down all keys in order, then releases them in reverse order.
+	Press(keys*) {
+		for key in keys
+			this.KeyEvent(key, 0)
+		loop keys.Length
+			this.KeyEvent(keys[keys.Length - A_Index + 1], 2)
+	}
+	KeyEvent(key, flags) {
+		sc := GetKeySC(key)
+		DllCall("keybd_event", "UChar", GetKeyVK(key), "UChar", sc & 0xFF, "UInt", flags | (sc & 0x100 ? 1 : 0), "Ptr", 0)
+		Sleep(30)
+	}
+
 	Test_old_selection_is_not_inserted_again() {
 		this.edit.Value := "word"
 		this.SelectLastWord()
@@ -102,6 +133,35 @@ class TypingTests {
 		Assert.Equal(this.edit.Value, "word()")
 	}
 }
+; Switches the keyboard of all windows and restores it at the end.
+class KeyboardTests {
+	Setup() {
+		this.start := ActiveKeyboard()
+		this.gui := Gui("+AlwaysOnTop", "VariousFunctions test")
+		this.gui.Add("Edit", "w200")
+		this.other := Gui(, "VariousFunctions test 2")
+		this.other.Add("Edit", "w200")
+		this.gui.Show(), WinWaitActive(this.gui, , 3)
+	}
+	Teardown() {
+		SwitchKeyboard(this.start & 0xFFFF)
+		this.gui.Destroy(), this.other.Destroy()
+	}
+	; The window in front did not switch, and then it changed the others back
+	Test_window_in_front_switches_and_stays_switched() {
+		for language in [0x0409, 0x0415, 0x0409] {
+			result := SwitchKeyboard(language)
+			Assert.Equal(result.after & 0xFFFF, language, "reported")
+			Run("notepad.exe", , , &pid)
+			WinWaitActive("ahk_pid " pid, , 5), Sleep(200)
+			inNewWindow := ActiveKeyboard() & 0xFFFF
+			ProcessClose(pid)
+			WinActivate(this.gui), WinWaitActive(this.gui, , 3)
+			Assert.Equal(inNewWindow, language, "in the next window")
+		}
+	}
+}
+
 class TransparencyWindowTests {
 	Test_each_window_has_its_own_state() {
 		first := Gui(, "VF test 1"), second := Gui(, "VF test 2")

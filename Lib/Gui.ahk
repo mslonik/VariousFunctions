@@ -62,9 +62,10 @@ ShowOpenTabsWindow() {
 	window := Gui(, "Open tabs in Browser")
 	window.SetFont("s9", "Segoe UI")
 	window.OnEvent("Escape", (*) => window.Hide())
-	isEdge := App.settings.GetText("ChooseBrowser", "Edge") = "1"
-	chrome := window.Add("Radio", "x8 y12" (isEdge ? "" : " Checked"), "Chrome")
-	edge := window.Add("Radio", "x+20 yp" (isEdge ? " Checked" : ""), "Edge")
+	saved := SavedBrowser(App.settings).name
+	dots := Map()
+	for browser in GetBrowsers()
+		dots[browser.name] := window.Add("Radio", (A_Index = 1 ? "x8 y12" : "x+20 yp") (browser.name = saved ? " Checked" : ""), browser.name)
 	window.Add("Text", "x8 y40", 'Type up to 10 links and click "Save".')
 	edits := []
 	loop 10 {
@@ -76,8 +77,9 @@ ShowOpenTabsWindow() {
 
 	Save() {
 		try {
-			App.settings.SetText("ChooseBrowser", "Chrome", chrome.Value)
-			App.settings.SetText("ChooseBrowser", "Edge", edge.Value)
+			for name, dot in dots
+				if dot.Value
+					SaveBrowser(App.settings, name)
 			for i, field in edits
 				App.settings.SetText("OpenTabs", "Tab" i, field.Value)
 			window.Hide()

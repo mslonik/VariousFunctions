@@ -25,7 +25,7 @@ ___
 	Switch tabs in Google Chrome Browser, by pressing {Xbutton1} and {Xbutton2}
 
 ### Open tabs in Chrome 
-	Click „?” symbol and type up to 10 links in edit controls to open in Chrome. 
+	Click „?” symbol and type up to 10 links in edit controls to open in Chrome, Edge or Firefox. 
 	You can edit them at any time from here.
 
 ### Parenthesis watcher
@@ -34,6 +34,7 @@ ___
 
 ### US Keyboard Switcher
 	Change keyboard settings (from Polish keyboard to English keyboard).
+	A message shows which keyboard was active before and which one is active now.
 
 ### Right-click context menu
 	Redirect AltGr -> context menu (only in English keyboardLayout).

@@ -90,6 +90,10 @@ class Feature {
 			this.onDisable.Call()
 	}
 
+	; "$" = keyboard hook. Without it Windows handles the hotkey: keys sent by the program itself would
+	; trigger it, and an InputHook would see the key before the hotkey runs. "~" and "a & b" always use the hook.
+	static WithHook(key) => key ~= "^[*^+!#<>]*~| & " ? key : "$" key
+
 	; The context is always set before and cleared after, for "on" and for "off".
 	BindKeys(on) {
 		try {
@@ -97,9 +101,9 @@ class Feature {
 				this.context.Call()
 			for i, pair in this.hotkeys {
 				if on
-					Hotkey(pair[1], this.callbacks[i], "On")
+					Hotkey(Feature.WithHook(pair[1]), this.callbacks[i], "On")
 				else
-					try Hotkey(pair[1], "Off")	; it may not exist if enabling failed
+					try Hotkey(Feature.WithHook(pair[1]), "Off")	; it may not exist if enabling failed
 			}
 			for pair in this.hotstrings {
 				if on
@@ -116,6 +120,7 @@ class Feature {
 class FeatureManager {
 	__New(settings) {
 		this.settings := settings
+		this.isStarting := false	; true while functions are enabled at startup, so they can stay quiet
 		this.features := []
 		this.byId := Map()
 		this.iniKeys := Map()
@@ -136,6 +141,7 @@ class FeatureManager {
 	; Enables what was enabled last time. Returns the error messages, one per failed function.
 	StartEnabled() {
 		errors := []
+		this.isStarting := true
 		for item in this.features {
 			if !this.settings.GetFlag(item.iniKey)
 				continue
@@ -144,6 +150,7 @@ class FeatureManager {
 			catch as e
 				errors.Push(item.label ": " e.Message)
 		}
+		this.isStarting := false
 		return errors
 	}
 
@@ -364,6 +371,41 @@ BuildBrowserCommand(browser, links) {
 			command .= ' "' link '"'
 	}
 	return command = "" ? "" : browser command
+}
+
+; Browsers for "Open tabs in Browser". The window with links shows one dot for each.
+; name: also the key in section [ChooseBrowser]; window: class of the browser window.
+GetBrowsers() => [
+	{name: "Chrome", exe: "chrome.exe", window: "Chrome_WidgetWin_1"},
+	{name: "Edge", exe: "msedge.exe", window: "Chrome_WidgetWin_1"},
+	{name: "Firefox", exe: "firefox.exe", window: "MozillaWindowClass"}
+]
+
+SavedBrowser(settings) {
+	for browser in GetBrowsers()
+		if (settings.GetText("ChooseBrowser", browser.name) = "1")
+			return browser
+	return GetBrowsers()[1]
+}
+
+SaveBrowser(settings, name) {
+	for browser in GetBrowsers()
+		settings.SetText("ChooseBrowser", browser.name, browser.name = name ? 1 : 0)
+}
+
+; Name of a keyboard in English, for example "Polish (Poland)". layout: number used by Windows (HKL).
+KeyboardName(layout) {
+	name := Buffer(200, 0)
+	if !DllCall("GetLocaleInfoW", "UInt", layout & 0xFFFF, "UInt", 0x72, "Ptr", name, "Int", 100)	; LOCALE_SENGLISHDISPLAYNAME
+		return Format("unknown (0x{:04X})", layout & 0xFFFF)
+	return StrGet(name)
+}
+
+KeyboardMessage(before, after, wanted) {
+	text := "Keyboard before: " before "`nKeyboard now: " after
+	if (after != wanted)
+		return text "`n`nThe keyboard could not be changed to " wanted "."
+	return before = after ? text "`n`nThis keyboard was already active." : text
 }
 
 ; current: transparency 0-255 or "" (not set). step: percent, for example -10.
