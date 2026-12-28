@@ -3,92 +3,169 @@ Collection of small AutoHotkey functions. Configurable on/off.
 
 Requires [AutoHotkey 2.0](https://www.autohotkey.com/) or later. The last version for AutoHotkey 1.1 is in the Git history (1.2.0).
 
-> :bulb: **Tip:** Open GUI window by pressing *{Shift}+{Win}+v* and close it by *{Esc}.*
+> :bulb: **Tip:** Press *Win + Ctrl + V* to show the window. Press it again, or *Esc*, to hide it.
+
+![Main window](images/main-window.png)
 
 
 ___
 
-## Short descriptions for each functions:
+## Description of functions
+The same texts appear after a click on the ⓘ buttons.
 
-### Always on Top
- 	Toggle window parameter always on top, by pressing {Ctrl} + {Windows} + {F8}.
+<!-- descriptions: start, made by tools\UpdateReadme.ahk -->
 
-### Automate Paint
-	Rotate image in Paint App by pressing {F2}, 
-	resize image in Paint App by pressing {F3}, 
-	choose red rectangle in Paint App by pressing {F4}, 
-	"save as" in Paint App by pressing {F5}, 
-	crop to selection by pressing {F6}, show these shortcuts by pressing {?}.
-	Works with Polish and English Paint of Windows 10.
+### General
 
-### Chrome tab switcher
-	Switch tabs in Google Chrome Browser, by pressing {Xbutton1} and {Xbutton2}
+#### Automate Paint
+In Paint (Polish or English):  
+F2: rotate image right  
+F3: resize image to 800 px  
+F4: choose red rectangle  
+F5: save as  
+F6: crop to selection  
+?: show these shortcuts
 
-### Open tabs in Chrome 
-	Click "ⓘ" symbol and type up to 10 links in edit controls to open in Chrome, Edge or Firefox. 
-	You can edit them at any time from here.
+#### Browser tab switcher
+Switch tabs in the browser (and in Total Commander), by pressing Xbutton1 and Xbutton2.
 
-### Parenthesis watcher
-	After pressing { [ ( or " the closing sign } ] ) or " also appears and the caret stays between them.
-	To put existing text in brackets, select it with {Shift} + arrows (also with {Ctrl}, {Home}, {End}) and press the opening sign.
+#### Open tabs in Browser
+Opens up to 10 saved links in Chrome, Edge or Firefox, when this function is switched on and at every start of the program. Click ⓘ to choose the browser and type the links.
 
-### US Keyboard Switcher
-	Change keyboard settings (from Polish keyboard to English keyboard).
-	A message shows which keyboard was active before and which one is active now.
+#### Parenthesis watcher
+After pressing { \[ ( or " the closing sign } ] ) or " also appears and the caret stays between them.
 
-### Right-click context menu
-	Redirect AltGr -> context menu (only in English keyboardLayout).
+To put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.
 
-### Volume Up and Down
-	Turn the volume up and down, by moving a mouse wheel. Works only when a caret is over the system tray.
+#### US keyboard
+On: English (US) keyboard. Off: Polish keyboard.
 
-### Window Switcher 
-	Switch between windows by pressing {Left Windows} key and {Left Alt} key,
-	then you can move between windows by using ← → ↑ ↓. 
+A message shows which keyboard was active before and which one is active now.
 
-### Capitalization Switcher
-	Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.
-	Keys: {CAPSLOCK}, {Shift} + {F3} or {Tab}. Each key has its own checkbox.
-	{Tab} works only right after selecting text with {Shift} + arrows (also with {Ctrl}, {Home}, {End}). Otherwise it is a normal {Tab}.
+#### Right-click context menu
+Redirects AltGr -> context menu  
+(only in English keyboard layout).
 
-		1st press: Good morning -> GOOD MORNING
-		2nd press: GOOD MORNING -> Good Morning
-		3rd press: Good Morning -> good morning
-		Next press: from the beginning. A press that would change nothing is skipped.
+#### Volume Up and Down
+Turn the volume up and down, by moving the mouse wheel over the taskbar.
 
-	The text stays selected, so you can press the key again.
-	It does not work in Word, because Word already has its own {Shift} + {F3}.
-### Foot switch 
-	- F13 - Switch windows in the system tray, by pressing {F13}.
-	- F14 - Immediately reset the hotstring recognizer, by pressing {F14}.
-	- F15 - Make a beep sound, by pressing {F15}.
+### Capitalization switcher
 
-### Translate EN → PL and PL → EN
-	- Translate from English to Polish, by selecting text and pressing {Win} + {Ctrl} + t.
-	- Translate from Polish to English, by selecting text and pressing {Win} + t.
-	- The selected text is sent to Google. The translation is copied to the clipboard only if you confirm.
-	
-### Power PC 
-|Function     |Shortcut                                               |
-|:---         |:---                                                   |
-|Suspend      |{Ctrl} + {shift} + F1                                  |
-|Reboot (asks first)  |{Ctrl} + {Volume Up} or {Ctrl} + {Shift} + {F2}        |
-|Shutdown (asks first)|{Ctrl} + {Volume Mute} or {Ctrl} + {Shift} + {F3}      |
+#### Capslock
+Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.
 
-### Transparency switcher
-	- Mouse - Toggle window tranparency, by moving mouse wheel and pressing {Ctrl}+{Shift}.
-	- Key - Toggle window transparency by pressing {Ctr} + {Windows} + {F9}.
+1st press: ALL CAPITALS, Good morning -> GOOD MORNING  
+2nd press: Capital At The Beginning Of Each Word, GOOD MORNING -> Good Morning  
+3rd press: small letters, Good Morning -> good morning  
+Next press: from the beginning. A press that would change nothing is skipped.
 
-### Functions in Microsoft Word
-- Autosave - Every 10 minutes saves the open Word documents and copies the changed ones to `C:\temp1\KopiaZapasowaPlikowWord` (see Settings to change it).
-### Run...
-|Application                                     | Shortcut                                |
-| :---                                           | :---                                   |
-|KeePass                                         |{Shift} + {Ctrl} + k                     |
-|Microsoft Word                                  |{Media_Next} → Multimedia keys           |
-|Paint                                           |{Media_Play_Pause} → Multimedia keys     |
-|Total Commander                                 |{Media_Prev} → Multimedia keys           |
-|[PrintScreen](https://support.microsoft.com/pl-pl/help/4488540/how-to-take-and-annotate-screenshots-on-windows-10)         |{PrintScreen} key             |
+The text stays selected, so you can press the key again. It does not work in Word, which has its own Shift + F3.
+
+Key: Capslock. It does not switch capital letters on while this function is active.
+
+#### Shift + F3
+Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.
+
+1st press: ALL CAPITALS, Good morning -> GOOD MORNING  
+2nd press: Capital At The Beginning Of Each Word, GOOD MORNING -> Good Morning  
+3rd press: small letters, Good Morning -> good morning  
+Next press: from the beginning. A press that would change nothing is skipped.
+
+The text stays selected, so you can press the key again. It does not work in Word, which has its own Shift + F3.
+
+Key: Shift + F3.
+
+#### Tab (after selecting)
+Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.
+
+1st press: ALL CAPITALS, Good morning -> GOOD MORNING  
+2nd press: Capital At The Beginning Of Each Word, GOOD MORNING -> Good Morning  
+3rd press: small letters, Good Morning -> good morning  
+Next press: from the beginning. A press that would change nothing is skipped.
+
+The text stays selected, so you can press the key again. It does not work in Word, which has its own Shift + F3.
+
+Key: Tab, but only right after you select text with Shift + arrows (also with Ctrl, Home, End). Otherwise it is a normal Tab.
+
+### Foot switch
+
+#### F13
+Switch windows in the taskbar, by pressing F13.
+
+#### F14
+Immediately resets the hotstring recognizer, by pressing F14.
+
+#### F15
+Make a beep sound, by pressing F15.
+
+### Google translate
+
+#### English → Polish
+Translate from English to Polish, by selecting text and pressing Win + Ctrl + t.
+
+The selected text is sent to Google.
+
+#### Polish → English
+Translate from Polish to English, by selecting text and pressing Win + t.
+
+The selected text is sent to Google.
+
+### Power PC
+
+#### Suspend
+Suspend, by pressing Ctrl + Shift + F1. You will be asked to confirm.
+
+#### Reboot
+Reboot, by pressing Ctrl + Volume Up or Ctrl + Shift + F2. You will be asked to confirm.
+
+#### Shutdown
+Shut down, by pressing Ctrl + Volume Mute or Ctrl + Shift + F3. You will be asked to confirm.
+
+### Functions in MS Word
+
+#### Autosave
+Every 10 minutes saves the open Word documents and copies the changed ones to the backup folder. The folder is AutosaveFolder in section \[Paths] of the settings file, by default C:\\temp1\\KopiaZapasowaPlikowWord.
+
+### Run . . .
+
+#### KeePass
+Run KeePass 2, by pressing Ctrl + Shift + k.
+
+#### MS Word
+Run Microsoft Word, by pressing Media\_Next → Multimedia keys.
+
+#### Paint
+Run Paint, by pressing Media\_Play\_Pause → Multimedia keys.
+
+#### Total Commander
+Run Total Commander, by pressing Media\_Prev → Multimedia keys.
+
+#### Print Screen
+Take a picture of a part of the screen, by pressing PrintScreen.
+
+### Window modifiers
+
+#### Switcher
+Switches between windows by pressing Left Windows key and Left Alt key, then you can move between windows by using ← → ↑ ↓
+
+#### Always on top
+Toggle window parameter always on top, by pressing Ctrl + Windows + F8.
+
+#### Transparency switcher: mouse
+Change window transparency in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.
+
+#### Transparency switcher: keys
+Toggle half transparency of the window, by pressing Ctrl + Windows + F9.
+
+<!-- descriptions: end -->
+
+Example of a description window:
+
+![Description of the Tab key](images/description.png)
+
+Browser and links of *Open tabs in Browser*:
+
+![Open tabs in Browser](images/open-tabs.png)
 
 ___
 
@@ -116,17 +193,18 @@ AutosaveFolder=C:\temp1\KopiaZapasowaPlikowWord
 |`Lib\Core.ahk`          |Settings, switching functions on and off, layout, text logic   |
 |`Lib\UIA.ahk`           |External library: [UIA-v2](https://github.com/Descolada/UIA-v2), commit `2846a9b`, MIT licence |
 |`tests\`                |Unit tests, integration tests, manual checklist                |
+|`tools\UpdateReadme.ahk`|Copies the descriptions of functions to this file              |
 
 ### Adding a function
 Everything happens in `Lib\Functions.ahk`. Write the action, then add one entry to `GetFeatures()`:
 
 ```autohotkey
 Add({id: "PasteDate", group: "General", label: "Paste date", iniKey: "Paste date",
-	help: "Type today's date, by pressing {Ctrl} + {Win} + d.",
+	help: "Type today's date, by pressing Ctrl + Win + d.",
 	hotkeys: [["^#d", () => SendText(FormatTime(, "yyyy-MM-dd"))]]})
 ```
 
-The checkbox, the ⓘ button, saving the choice and switching the hotkey on and off then work by themselves. All possible fields are described at the top of the file.
+The checkbox, the ⓘ button, saving the choice and switching the hotkey on and off then work by themselves. All possible fields are described at the top of the file. At the end run `tools\UpdateReadme.ahk`, which copies the new description to this README.
 
 ### Running the tests
 ```

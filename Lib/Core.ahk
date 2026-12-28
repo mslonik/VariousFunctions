@@ -168,7 +168,7 @@ class FeatureManager {
 ; ================================================================ WINDOW LAYOUT
 ; Calculates the position of every group and row, so new functions need no coordinates.
 ComputeLayout(groups, features) {
-	static MARGIN := 8, TOP := 64, COLUMN_W := 204, ROW_H := 28, HEADER_H := 24, FOOTER_H := 8
+	static MARGIN := 8, TOP := 64, COLUMN_W := 240, ROW_H := 28, HEADER_H := 24, FOOTER_H := 8
 	result := {groups: Map(), items: Map(), width: 0, height: 0}
 	members := Map()
 	for group in groups
@@ -191,6 +191,23 @@ ComputeLayout(groups, features) {
 		columnBottom[group.column] := y + h + MARGIN
 		result.width := Max(result.width, x + COLUMN_W + MARGIN)
 		result.height := Max(result.height, y + h + MARGIN)
+	}
+	return result
+}
+
+; ================================================================ DESCRIPTIONS FOR README
+FunctionsAsMarkdown(groups, features) {
+	result := ""
+	for group in groups {
+		section := ""
+		for item in features
+			if (item.group = group.name) {
+				text := RegExReplace(item.help, "([\\*_<\[``|])", "\$1")	; signs with a meaning in Markdown
+				text := RegExReplace(text, "(?<!`n)`n(?!`n)", "  `n")	; two spaces keep the end of line
+				section .= "#### " item.label "`n" text "`n`n"
+			}
+		if (section != "")
+			result .= "### " group.name "`n`n" section
 	}
 	return result
 }

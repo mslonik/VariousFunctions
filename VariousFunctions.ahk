@@ -1,4 +1,4 @@
-﻿#Requires AutoHotkey v2.0
+#Requires AutoHotkey v2.0
 #SingleInstance Force
 ; VariousFunctions - entry point. Where to find the code:
 ;   Lib\Functions.ahk  table of all functions and what they do  <- add new functions here
@@ -6,9 +6,10 @@
 ;   Lib\Core.ahk       settings, switching on / off, layout, text logic
 ;   Lib\UIA.ahk        external library (UI Automation), see UIA-LICENSE.txt
 ;   tests\RunTests.ahk unit tests
+;   tools\UpdateReadme.ahk copies descriptions of functions to README.md
 
 ; Each @Ahk2Exe-Let line reads the line directly above it, so keep these pairs together
-global AppVersion			:= "2.0.0"
+global AppVersion			:= "2.1.0"
 ;@Ahk2Exe-Let vAppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
 global AppIcon				:= "vh.ico"
 ;@Ahk2Exe-Let vAppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2%
@@ -40,7 +41,7 @@ Main() {
 
 	window := MainWindow(App.manager, GetGroups())
 	BuildTrayMenu(window)
-	Hotkey("+#v", (*) => window.Show())
+	Hotkey("$^#v", (*) => window.ShowOrHide())
 
 	errors := ""
 	for message in App.manager.StartEnabled()

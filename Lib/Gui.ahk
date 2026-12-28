@@ -43,6 +43,15 @@ class MainWindow {
 		checkbox.Value := item.enabled
 	}
 
+	; For the keyboard shortcut: the same keys show and hide the window.
+	ShowOrHide() {
+		isVisible := DllCall("IsWindowVisible", "Ptr", this.gui.Hwnd) && !DllCall("IsIconic", "Ptr", this.gui.Hwnd)
+		if isVisible
+			this.gui.Hide()
+		else
+			this.Show()
+	}
+
 	Show() {
 		for item in this.manager.features
 			this.checkboxes[item.id].Value := item.enabled

@@ -9,7 +9,7 @@
 ;   group       name from GetGroups(), decides where the checkbox appears
 ;   label       text of the checkbox
 ;   iniKey      unique name in the settings file; do not change it later, or users lose their choice
-;   help        text shown by the ⓘ button
+;   help        text shown by the ⓘ button and in README.md; after a change run tools\UpdateReadme.ahk
 ; Optional:
 ;   hotkeys     [[key, action], ...]; the action is a function without parameters
 ;   hotstrings  [[trigger, replacement], ...]
@@ -26,9 +26,9 @@ GetGroups() => [
 	{name: "Foot switch", column: 2},
 	{name: "Google translate", column: 2},
 	{name: "Power PC", column: 2},
-	{name: "Transparency switcher", column: 2},
 	{name: "Functions in MS Word", column: 3},
-	{name: "Run . . .", column: 3}
+	{name: "Run . . .", column: 3},
+	{name: "Window modifiers", column: 3}
 ]
 
 GetFeatures() {
@@ -36,20 +36,18 @@ GetFeatures() {
 	Add(spec) => features.Push(Feature(spec))
 
 	; ------------------------------------------------ General
-	Add({id: "AlwaysOnTop", group: "General", label: "Always on top", iniKey: "Always on top",
-		help: "Toggle window parameter always on top, by pressing {Ctrl} + {Windows} + {F8}.",
-		hotkeys: [["^#F8", ToggleAlwaysOnTop]]})
 	Add({id: "Paint", group: "General", label: "Automate Paint", iniKey: "AutomatePaint",
-		help: "In Paint (Polish or English):`n{F2}: rotate image right`n{F3}: resize image to 800 px`n{F4}: choose red rectangle`n{F5}: save as`n{F6}: crop to selection`n?: show these shortcuts",
+		help: "In Paint (Polish or English):`nF2: rotate image right`nF3: resize image to 800 px`nF4: choose red rectangle`nF5: save as`nF6: crop to selection`n?: show these shortcuts",
 		context: InPaint,
 		hotkeys: [["F2", PaintRotate], ["F3", PaintResize], ["F4", PaintRedRectangle], ["F5", PaintSaveAs], ["F6", PaintCrop], ["+/", ShowPaintHelp]]})
 	Add({id: "BrowserTabs", group: "General", label: "Browser tab switcher", iniKey: "Browser Win Switcher",
-		help: "Switch tabs in the browser (and in Total Commander), by pressing {Xbutton1} and {Xbutton2}.",
+		help: "Switch tabs in the browser (and in Total Commander), by pressing Xbutton1 and Xbutton2.",
 		hotkeys: [["XButton1", () => SwitchBrowserTab("^+{Tab}")], ["XButton2", () => SwitchBrowserTab("^{Tab}")]]})
 	Add({id: "OpenTabs", group: "General", label: "Open tabs in Browser", iniKey: "Browser",
+		help: "Opens up to 10 saved links in Chrome, Edge or Firefox, when this function is switched on and at every start of the program. Click ⓘ to choose the browser and type the links.",
 		configure: ShowOpenTabsWindow, onEnable: OpenSavedTabs})
 	Add({id: "Brackets", group: "General", label: "Parenthesis watcher", iniKey: "Parenthesis",
-		help: 'After pressing { [ ( or " the closing sign } ] ) or " also appears and the caret stays between them.`n`nTo put existing text in brackets, select it with {Shift} + arrows (also with {Ctrl}, {Home}, {End}) and press the opening sign.',
+		help: 'After pressing { [ ( or " the closing sign } ] ) or " also appears and the caret stays between them.`n`nTo put existing text in brackets, select it with Shift + arrows (also with Ctrl, Home, End) and press the opening sign.',
 		hotkeys: [["(", () => TypeBrackets("(")], ["[", () => TypeBrackets("[")], ["{", () => TypeBrackets("{")], ['"', () => TypeBrackets('"')]],
 		onEnable: () => SelectionWatcher.Use(), onDisable: () => SelectionWatcher.Release()})
 	Add({id: "Keyboard", group: "General", label: "US keyboard", iniKey: "Set English Keyboard",
@@ -62,59 +60,49 @@ GetFeatures() {
 		help: "Turn the volume up and down, by moving the mouse wheel over the taskbar.",
 		context: OverTaskbar,
 		hotkeys: [["WheelUp", () => Send("{Volume_Up}")], ["WheelDown", () => Send("{Volume_Down}")]]})
-	Add({id: "WindowSwitcher", group: "General", label: "Window switcher", iniKey: "Window Switcher",
-		help: "Switches between windows by pressing {Left Windows} key and {Left Alt} key, then you can move between windows by using ← → ↑ ↓",
-		hotkeys: [["LWin & LAlt", SwitchWindow], ["LAlt & LWin", SwitchWindow]]})
 
 	; ------------------------------------------------ Capitalization switcher
-	caseHelp := "Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.`n`n1st press: ALL CAPITALS, Good morning -> GOOD MORNING`n2nd press: Capital At The Beginning Of Each Word, GOOD MORNING -> Good Morning`n3rd press: small letters, Good Morning -> good morning`nNext press: from the beginning. A press that would change nothing is skipped.`n`nThe text stays selected, so you can press the key again. It does not work in Word, which has its own {Shift} + {F3}.`n`n"
+	caseHelp := "Changes the size of letters in the selected text. If nothing is selected, it changes the word just before the cursor.`n`n1st press: ALL CAPITALS, Good morning -> GOOD MORNING`n2nd press: Capital At The Beginning Of Each Word, GOOD MORNING -> Good Morning`n3rd press: small letters, Good Morning -> good morning`nNext press: from the beginning. A press that would change nothing is skipped.`n`nThe text stays selected, so you can press the key again. It does not work in Word, which has its own Shift + F3.`n`n"
 	Add({id: "CaseCapsLock", group: "Capitalization switcher", label: "Capslock", iniKey: "Capitalize Capslock",
-		help: caseHelp "Key: {Capslock}. It does not switch capital letters on while this function is active.",
+		help: caseHelp "Key: Capslock. It does not switch capital letters on while this function is active.",
 		context: NotInWord, hotkeys: [["CapsLock", ChangeCase]]})
 	Add({id: "CaseShiftF3", group: "Capitalization switcher", label: "Shift + F3", iniKey: "Capitalize Shift",
-		help: caseHelp "Key: {Shift} + {F3}.",
+		help: caseHelp "Key: Shift + F3.",
 		context: NotInWord, hotkeys: [["+F3", ChangeCase]]})
 	Add({id: "CaseTab", group: "Capitalization switcher", label: "Tab (after selecting)", iniKey: "Capitalize Tab",
-		help: caseHelp "Key: {Tab}, but only right after you select text with {Shift} + arrows (also with {Ctrl}, {Home}, {End}). Otherwise it is a normal {Tab}.",
+		help: caseHelp "Key: Tab, but only right after you select text with Shift + arrows (also with Ctrl, Home, End). Otherwise it is a normal Tab.",
 		context: AfterSelecting, hotkeys: [["Tab", ChangeCase]],
 		onEnable: () => SelectionWatcher.Use(), onDisable: () => SelectionWatcher.Release()})
+
 	; ------------------------------------------------ Foot switch
 	Add({id: "F13", group: "Foot switch", label: "F13", iniKey: "F13",
-		help: "Switch windows in the taskbar, by pressing {F13}.",
+		help: "Switch windows in the taskbar, by pressing F13.",
 		hotkeys: [["F13", FootSwitchTaskbar]]})
 	Add({id: "F14", group: "Foot switch", label: "F14", iniKey: "F14",
-		help: "Immediately resets the hotstring recognizer, by pressing {F14}.",
+		help: "Immediately resets the hotstring recognizer, by pressing F14.",
 		hotkeys: [["F14", FootSwitchReset]]})
 	Add({id: "F15", group: "Foot switch", label: "F15", iniKey: "F15",
-		help: "Make a beep sound, by pressing {F15}.",
+		help: "Make a beep sound, by pressing F15.",
 		hotkeys: [["F15", () => SoundBeep(2000, 200)]]})
 
 	; ------------------------------------------------ Google translate
 	Add({id: "TranslateToPolish", group: "Google translate", label: "English → Polish", iniKey: "ENtoPL",
-		help: "Translate from English to Polish, by selecting text and pressing {Win} + {Ctrl} + t.`n`nThe selected text is sent to Google.",
+		help: "Translate from English to Polish, by selecting text and pressing Win + Ctrl + t.`n`nThe selected text is sent to Google.",
 		hotkeys: [["#^t", () => TranslateSelection("en", "pl")]]})
 	Add({id: "TranslateToEnglish", group: "Google translate", label: "Polish → English", iniKey: "PLtoEN",
-		help: "Translate from Polish to English, by selecting text and pressing {Win} + t.`n`nThe selected text is sent to Google.",
+		help: "Translate from Polish to English, by selecting text and pressing Win + t.`n`nThe selected text is sent to Google.",
 		hotkeys: [["#t", () => TranslateSelection("pl", "en")]]})
 
 	; ------------------------------------------------ Power PC
 	Add({id: "Suspend", group: "Power PC", label: "Suspend", iniKey: "Suspend",
-		help: "Suspend, by pressing {Ctrl} + {Shift} + {F1}.",
-		hotkeys: [["^+F1", () => DllCall("PowrProf\SetSuspendState", "Int", 0, "Int", 0, "Int", 0)]]})
+		help: "Suspend, by pressing Ctrl + Shift + F1. You will be asked to confirm.",
+		hotkeys: [["^+F1", AskSuspend]]})
 	Add({id: "Reboot", group: "Power PC", label: "Reboot", iniKey: "Reboot",
-		help: "Reboot, by pressing {Ctrl} + {Volume Up} or {Ctrl} + {Shift} + {F2}. You will be asked to confirm.",
-		hotkeys: [["^Volume_Up", RebootPC], ["^+F2", RebootPC]]})
+		help: "Reboot, by pressing Ctrl + Volume Up or Ctrl + Shift + F2. You will be asked to confirm.",
+		hotkeys: [["^Volume_Up", AskReboot], ["^+F2", AskReboot]]})
 	Add({id: "Shutdown", group: "Power PC", label: "Shutdown", iniKey: "Shutdown",
-		help: "Shut down, by pressing {Ctrl} + {Volume Mute} or {Ctrl} + {Shift} + {F3}. You will be asked to confirm.",
-		hotkeys: [["^Volume_Mute", ShutdownPC], ["^+F3", ShutdownPC]]})
-
-	; ------------------------------------------------ Transparency switcher
-	Add({id: "TransparencyMouse", group: "Transparency switcher", label: "Mouse", iniKey: "Transparency Mouse",
-		help: "Change window transparency in steps of 10 %, by moving the mouse wheel and holding {Ctrl} + {Shift}.",
-		hotkeys: [["^+WheelDown", () => StepTransparency(-10)], ["^+WheelUp", () => StepTransparency(10)]]})
-	Add({id: "TransparencyKeys", group: "Transparency switcher", label: "Keys", iniKey: "Transparency",
-		help: "Toggle half transparency of the window, by pressing {Ctrl} + {Windows} + {F9}.",
-		hotkeys: [["^#F9", ToggleTransparency]]})
+		help: "Shut down, by pressing Ctrl + Volume Mute or Ctrl + Shift + F3. You will be asked to confirm.",
+		hotkeys: [["^Volume_Mute", AskShutdown], ["^+F3", AskShutdown]]})
 
 	; ------------------------------------------------ Functions in MS Word
 	Add({id: "Autosave", group: "Functions in MS Word", label: "Autosave", iniKey: "Autosave",
@@ -123,20 +111,34 @@ GetFeatures() {
 
 	; ------------------------------------------------ Run . . .
 	Add({id: "RunKeePass", group: "Run . . .", label: "KeePass", iniKey: "KeePass",
-		help: "Run KeePass 2, by pressing {Ctrl} + {Shift} + k.",
+		help: "Run KeePass 2, by pressing Ctrl + Shift + k.",
 		hotkeys: [["^+k", () => RunProgram("KeePass", [A_ProgramFiles " (x86)\KeePass Password Safe 2\KeePass.exe", A_ProgramFiles "\KeePass Password Safe 2\KeePass.exe"])]]})
 	Add({id: "RunWord", group: "Run . . .", label: "MS Word", iniKey: "Microsoft Word",
-		help: "Run Microsoft Word, by pressing {Media_Next} → Multimedia keys.",
+		help: "Run Microsoft Word, by pressing Media_Next → Multimedia keys.",
 		hotkeys: [["Media_Next", () => RunProgram("Word", ["WINWORD.EXE"])]]})
 	Add({id: "RunPaint", group: "Run . . .", label: "Paint", iniKey: "Paint",
-		help: "Run Paint, by pressing {Media_Play_Pause} → Multimedia keys.",
+		help: "Run Paint, by pressing Media_Play_Pause → Multimedia keys.",
 		hotkeys: [["Media_Play_Pause", () => RunProgram("Paint", ["mspaint.exe"])]]})
 	Add({id: "RunTotalCommander", group: "Run . . .", label: "Total Commander", iniKey: "Total Commander",
-		help: "Run Total Commander, by pressing {Media_Prev} → Multimedia keys.",
+		help: "Run Total Commander, by pressing Media_Prev → Multimedia keys.",
 		hotkeys: [["Media_Prev", () => RunProgram("TotalCommander", ["C:\Program Files\totalcmd\TOTALCMD64.EXE", "C:\totalcmd\TOTALCMD64.EXE"])]]})
 	Add({id: "PrintScreen", group: "Run . . .", label: "Print Screen", iniKey: "Print Screen",
-		help: "Take a picture of a part of the screen, by pressing {PrintScreen}.",
+		help: "Take a picture of a part of the screen, by pressing PrintScreen.",
 		hotkeys: [["PrintScreen", () => Send("#+s")]]})
+
+	; ------------------------------------------------ Window modifiers
+	Add({id: "WindowSwitcher", group: "Window modifiers", label: "Switcher", iniKey: "Window Switcher",
+		help: "Switches between windows by pressing Left Windows key and Left Alt key, then you can move between windows by using ← → ↑ ↓",
+		hotkeys: [["LWin & LAlt", SwitchWindow], ["LAlt & LWin", SwitchWindow]]})
+	Add({id: "AlwaysOnTop", group: "Window modifiers", label: "Always on top", iniKey: "Always on top",
+		help: "Toggle window parameter always on top, by pressing Ctrl + Windows + F8.",
+		hotkeys: [["^#F8", ToggleAlwaysOnTop]]})
+	Add({id: "TransparencyMouse", group: "Window modifiers", label: "Transparency switcher: mouse", iniKey: "Transparency Mouse",
+		help: "Change window transparency in steps of 10 %, by moving the mouse wheel and holding Ctrl + Shift.",
+		hotkeys: [["^+WheelDown", () => StepTransparency(-10)], ["^+WheelUp", () => StepTransparency(10)]]})
+	Add({id: "TransparencyKeys", group: "Window modifiers", label: "Transparency switcher: keys", iniKey: "Transparency",
+		help: "Toggle half transparency of the window, by pressing Ctrl + Windows + F9.",
+		hotkeys: [["^#F9", ToggleTransparency]]})
 
 	return features
 }
@@ -486,20 +488,29 @@ GoogleTranslate(text, from, to) {
 }
 
 ; ================================================================ POWER PC
-RebootPC() => ConfirmPower("Restart the computer now?", 2)
-ShutdownPC() => ConfirmPower("Shut down the computer now?", 1 + 8)
+AskSuspend() => Power.Ask("Suspend", "Suspend the computer now?")
+AskReboot() => Power.Ask("Reboot", "Restart the computer now?")
+AskShutdown() => Power.Ask("Shutdown", "Shut down the computer now?")
 
-ConfirmPower(question, flags) {
+class Power {
+	static actions := {	; replaced by the tests
+		Suspend: () => DllCall("PowrProf\SetSuspendState", "Int", 0, "Int", 0, "Int", 0),
+		Reboot: () => Shutdown(2),
+		Shutdown: () => Shutdown(1 + 8)
+	}
 	static isAsking := false
-	if isAsking	; the hotkey was pressed again while the question is open
-		return
-	isAsking := true
-	answer := MsgBox(question, App.name, "YesNo Icon! Default2 0x1000")	; "No" is the default, always on top
-	isAsking := false
-	if (answer = "Yes")
-		Shutdown(flags)
-}
 
+	; Nothing happens without a click on "Yes". "No" is the default button.
+	static Ask(action, question) {
+		if this.isAsking	; the hotkey was pressed again while the question is open
+			return
+		this.isAsking := true
+		answer := MsgBox(question, App.name, "YesNo Icon! Default2 0x1000")	; always on top
+		this.isAsking := false
+		if (answer = "Yes")
+			this.actions.%action%.Call()
+	}
+}
 ; ================================================================ TRANSPARENCY
 StepTransparency(step) {
 	if !(window := WinExist("A"))

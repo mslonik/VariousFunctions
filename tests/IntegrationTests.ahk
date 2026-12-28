@@ -15,7 +15,7 @@
 global WORK_DIR := A_Temp "\VariousFunctionsIntegration_" ProcessExist()
 App.settings := Settings(WORK_DIR "\test.ini")
 testGroups := []
-for testGroup in [WindowTests, TypingTests, KeyboardTests, TransparencyWindowTests, PaintTests, WordTests, TranslateTests]
+for testGroup in [WindowTests, PowerTests, TypingTests, KeyboardTests, TransparencyWindowTests, PaintTests, WordTests, TranslateTests]
 	if (!A_Args.Length || IsRequested(testGroup.Prototype.__Class))
 		testGroups.Push(testGroup)
 failed := TestRunner.Run(testGroups*)
@@ -37,6 +37,74 @@ class WindowTests {
 		window := MainWindow(manager, GetGroups())
 		Assert.Equal(window.checkboxes.Count, manager.features.Length)
 		window.gui.Destroy()
+	}
+
+	Test_every_label_fits() {
+		manager := FeatureManager(App.settings)
+		for item in GetFeatures()
+			manager.Add(item)
+		window := MainWindow(manager, GetGroups()), tooLong := ""
+		for id, checkbox in window.checkboxes {
+			SendMessage(0x1601, 0, ideal := Buffer(8, 0), checkbox)	; BCM_GETIDEALSIZE, in pixels of the screen
+			WinGetPos(, , &width, , checkbox)
+			if (NumGet(ideal, 0, "Int") > width)
+				tooLong .= checkbox.Text " (" NumGet(ideal, 0, "Int") " > " width ") "
+		}
+		window.gui.Destroy()
+		Assert.Equal(tooLong, "")
+	}
+
+	Test_shortcut_shows_and_hides_the_window() {
+		window := MainWindow(FeatureManager(App.settings), GetGroups())
+		IsVisible() => DllCall("IsWindowVisible", "Ptr", window.gui.Hwnd)
+		window.ShowOrHide()
+		Assert.True(IsVisible(), "first press")
+		window.ShowOrHide()
+		Assert.False(IsVisible(), "second press")
+		window.ShowOrHide(), window.gui.Minimize(), window.ShowOrHide()
+		Assert.True(IsVisible() && WinGetMinMax(window.gui) != -1, "a minimized window comes back")
+		window.gui.Destroy()
+	}
+}
+
+; Suspend, Reboot and Shutdown. The real actions are replaced, so nothing can happen to the computer.
+class PowerTests {
+	Setup() {
+		this.done := ""
+		this.saved := Power.actions
+		Power.actions := {Suspend: () => this.done .= "Suspend", Reboot: () => this.done .= "Reboot", Shutdown: () => this.done .= "Shutdown"}
+	}
+	Teardown() => Power.actions := this.saved
+
+	static YES := 6, NO := 7	; numbers of the buttons in Windows
+
+	; Runs every hotkey action of the function and answers the question. Returns the number of questions.
+	Run(id, answer) {
+		questions := 0
+		Reply() {
+			if (box := WinExist("ahk_class #32770 ahk_pid " ProcessExist())) {
+				SetTimer(, 0), questions++
+				PostMessage(0x111, answer, 0, , box)	; WM_COMMAND
+			}
+		}
+		for item in GetFeatures()
+			if (item.id = id)
+				for action in item.callbacks {
+					SetTimer(Reply, 100)
+					action()
+					SetTimer(Reply, 0)
+				}
+		return questions
+	}
+
+	Test_no_means_no() {
+		for id in ["Suspend", "Reboot", "Shutdown"]
+			Assert.True(this.Run(id, PowerTests.NO) > 0, id " did not ask")
+		Assert.Equal(this.done, "")
+	}
+	Test_yes_does_it() {
+		this.Run("Suspend", PowerTests.YES)
+		Assert.Equal(this.done, "Suspend")
 	}
 }
 

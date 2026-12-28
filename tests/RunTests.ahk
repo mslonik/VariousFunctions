@@ -13,7 +13,7 @@
 
 ExitApp(TestRunner.Run(
 	SettingsTests, FeatureTests, FeatureManagerTests, FeatureTableTests, LayoutTests
-	, CaseTests, BracketTests, TranslationTests, BrowserTests, KeyboardTests, TransparencyTests, AutosaveTests, PathTests))
+	, CaseTests, BracketTests, TranslationTests, BrowserTests, KeyboardTests, MarkdownTests, TransparencyTests, AutosaveTests, PathTests))
 
 ; ---------------------------------------------------------------- helpers
 class TempDir {
@@ -256,6 +256,30 @@ class FeatureTableTests {
 			Assert.True(names.Has(item.group), item.id " uses unknown group " item.group)
 	}
 
+	Test_window_modifiers_group() {
+		labels := ""
+		for item in GetFeatures()
+			if (item.group = "Window modifiers")
+				labels .= item.label "|"
+		Assert.Equal(labels, "Switcher|Always on top|Transparency switcher: mouse|Transparency switcher: keys|")
+	}
+
+	Test_every_function_has_a_description() {
+		for item in GetFeatures()
+			Assert.True(item.help != "", item.id " has no help")
+	}
+
+	Test_key_names_in_descriptions_have_no_brackets() {
+		for item in GetFeatures()
+			Assert.False(RegExMatch(item.help, "\{[A-Za-z][^{}]*\}", &m), item.id ": " (m ? m[0] : ""))
+	}
+
+	; If this fails, run tools\UpdateReadme.ahk
+	Test_readme_has_the_same_descriptions() {
+		readme := StrReplace(FileRead(A_ScriptDir "\..\README.md", "UTF-8"), "`r")
+		Assert.True(InStr(readme, FunctionsAsMarkdown(GetGroups(), GetFeatures()), true), "README.md is out of date")
+	}
+
 	Test_every_hotkey_can_be_registered() {
 		for item in GetFeatures() {
 			try
@@ -448,6 +472,18 @@ class KeyboardTests {
 	Test_keyboard_names() {
 		Assert.True(InStr(KeyboardName(0x04090409), "English"))
 		Assert.True(InStr(KeyboardName(0x04150415), "Polish"))
+	}
+}
+
+; ---------------------------------------------------------------- README
+class MarkdownTests {
+	Test_groups_labels_and_lines() {
+		text := FunctionsAsMarkdown([{name: "Empty", column: 1}, {name: "G1", column: 1}], [NewFeature({label: "One", help: "First`nSecond`n`nThird"})])
+		Assert.Equal(text, "### G1`n`n#### One`nFirst  `nSecond`n`nThird`n`n")
+	}
+	Test_special_signs_are_kept() {
+		text := FunctionsAsMarkdown([{name: "G1", column: 1}], [NewFeature({help: "a * b < c [ ( _"})])
+		Assert.True(InStr(text, "a \* b \< c \[ ( \_"), text)
 	}
 }
 
